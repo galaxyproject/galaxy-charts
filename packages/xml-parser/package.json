@@ -1,44 +1,33 @@
 {
-  "name": "galaxy-charts-xml-parser",
-  "version": "1.0.4",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
-  "scripts": {
-    "build": "tsc",
-    "test": "jest"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "MIT",
-  "description": "Utility to parse plugin XMLs to JSON.",
-  "devDependencies": {
-    "@happy-dom/jest-environment": "^21.0.4",
-    "@types/jest": "^30.0.0",
-    "jest": "^30.5.2",
-    "ts-jest": "^29.4.15",
-    "typescript": "^6.0.3"
-  },
-  "dependencies": {
-    "axios": "^1.22.0"
-  },
-  "allowScripts": {
-    "@parcel/watcher": true,
-    "fsevents": false
-  },
-  "overrides": {
-    "glob": "^14.0.2",
-    "minimatch": "^11.0.1"
-  },
-  "devEngines": {
-    "runtime": {
-      "name": "node",
-      "version": ">=24.15",
-      "onFail": "error"
+    "name": "galaxy-charts-xml-parser",
+    "description": "Utility to parse plugin XMLs to JSON.",
+    "license": "MIT",
+    "version": "1.1.0",
+    "type": "module",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "build": "tsc",
+        "test": "vitest run"
     },
-    "packageManager": {
-      "name": "npm",
-      "version": ">=11",
-      "onFail": "error"
+    "devDependencies": {
+        "happy-dom": "^21.0.4",
+        "typescript": "^6.0.3",
+        "vitest": "^5.1.2"
+    },
+    "devEngines": {
+        "runtime": {
+            "name": "node",
+            "version": ">=24.15",
+            "onFail": "error"
+        },
+        "packageManager": {
+            "name": "npm",
+            "version": ">=11",
+            "onFail": "error"
+        }
     }
-  }
 }

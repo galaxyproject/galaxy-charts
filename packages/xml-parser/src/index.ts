@@ -1,8 +1,17 @@
-import axios from "axios";
 import { getFileName } from "./getFileName";
 import { parseDict, parseList } from "./parseElements";
 import type { PluginType } from "./types";
 const parser = new DOMParser();
+
+// Fetches a file as text
+async function fetchText(url: string): Promise<string> {
+    const response = await fetch(url);
+    if (response.ok) {
+        return response.text();
+    } else {
+        throw new Error(`Failed to fetch '${url}': ${response.status} ${response.statusText}`);
+    }
+}
 
 interface MacroEntries {
     [key: string]: Element[];
@@ -27,7 +36,7 @@ async function parseMacros(xmlBaseString: string, xmlPath: string = ""): Promise
     // Load and collect macro entries
     const xmlEntries: MacroEntries = {};
     for (const macroFile of macroFiles) {
-        const { data } = await axios.get(`${xmlPath}${macroFile}`);
+        const data = await fetchText(`${xmlPath}${macroFile}`);
         const xmlMacro = parser.parseFromString(data, "text/xml");
         const xmlNode = xmlMacro.documentElement.getElementsByTagName("xml");
         if (xmlNode.length > 0) {
@@ -67,8 +76,8 @@ async function parseMacros(xmlBaseString: string, xmlPath: string = ""): Promise
 
 // Parse XML file and collect attributes
 export async function parseXML(xmlFileName: string): Promise<PluginType> {
-    const xmlBase = await axios.get(xmlFileName);
-    const xmlDoc = await parseMacros(xmlBase.data);
+    const xmlBase = await fetchText(xmlFileName);
+    const xmlDoc = await parseMacros(xmlBase);
 
     // Parse name and logo
     const result: PluginType = { name: getFileName(xmlFileName) };

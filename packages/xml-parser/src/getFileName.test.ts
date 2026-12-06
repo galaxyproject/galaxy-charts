@@ -1,3 +1,4 @@
+import { expect, test } from "vitest";
 import { getFileName } from "./getFileName";
 
 test("identify name without extension", () => {

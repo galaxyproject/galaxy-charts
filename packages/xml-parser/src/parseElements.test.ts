@@ -1,6 +1,4 @@
-/**
- * @jest-environment @happy-dom/jest-environment
- */
+import { expect, test } from "vitest";
 import { parseDict, parseList } from "./parseElements";
 
 const XML = `<visualization>

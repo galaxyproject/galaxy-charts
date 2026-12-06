@@ -4,6 +4,7 @@
       "module": "CommonJS",  // CommonJS for Node.js compatibility
       "declaration": true,   // Generate .d.ts files for type definitions
       "outDir": "dist",      // Output directory for compiled files
+      "rootDir": "src",
       "strict": true,        // Enable strict type checking
       "types": ["jest"]
     },

@@ -1,6 +1,6 @@
 {
   "name": "galaxy-charts-xml-parser",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -12,6 +12,7 @@
   "license": "MIT",
   "description": "Utility to parse plugin XMLs to JSON.",
   "devDependencies": {
+    "@happy-dom/jest-environment": "^21.0.4",
     "@types/jest": "^30.0.0",
     "jest": "^30.5.2",
     "ts-jest": "^29.4.15",

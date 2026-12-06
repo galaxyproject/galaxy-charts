@@ -1,5 +1,6 @@
 import axios from "axios";
 import { getFileName } from "./getFileName";
+import { parseDict, parseList } from "./parseElements";
 import type { PluginType } from "./types";
 const parser = new DOMParser();
 
@@ -83,74 +84,16 @@ export async function parseXML(xmlFileName: string): Promise<PluginType> {
     // Parse specifications
     const specsNode = xmlDoc.documentElement.getElementsByTagName("specs");
     if (specsNode.length === 1) {
-        result.specs = new DictParser(specsNode[0]);
+        result.specs = parseDict(specsNode[0]);
     }
 
     // Parse inputs from groups and settings sections
     ["settings", "tracks"].forEach((key) => {
         const xmlNode = xmlDoc.documentElement.getElementsByTagName(key);
         if (xmlNode.length === 1) {
-            (result as any)[key] = new ListParser(xmlNode[0]);
+            (result as any)[key] = parseList(xmlNode[0]);
         }
     });
 
     return result;
-}
-
-/**
- * Converts an XML structure into an array
- */
-class ListParser extends Array {
-    constructor(elements: Element) {
-        super();
-        for (const element of Array.from(elements.children)) {
-            if (element.children.length > 0) {
-                if (element.tagName === element.children[0].tagName) {
-                    this.push(new ListParser(element));
-                } else {
-                    this.push(new DictParser(element));
-                }
-            } else if (element.textContent && element.textContent.trim()) {
-                this.push(element.textContent.trim());
-            }
-        }
-    }
-}
-
-/**
- * Converts an XML structure into a dictionary
- */
-class DictParser {
-    [key: string]: any;
-
-    constructor(parentElement: Element) {
-        if (parentElement.attributes.length > 0) {
-            for (const attr of Array.from(parentElement.attributes)) {
-                this[attr.name] = attr.value;
-            }
-        }
-        for (const element of Array.from(parentElement.children)) {
-            if (element.children.length > 0) {
-                let asJson;
-                if (element.tagName === element.children[0].tagName) {
-                    asJson = new ListParser(element);
-                } else {
-                    const aDict = new DictParser(element);
-                    for (const attr of Array.from(element.attributes)) {
-                        aDict[attr.name] = attr.value;
-                    }
-                    asJson = aDict;
-                }
-                this[element.tagName] = asJson;
-            } else if (element.attributes.length > 0) {
-                const attrObj: { [key: string]: string } = {};
-                for (const attr of Array.from(element.attributes)) {
-                    attrObj[attr.name] = attr.value;
-                }
-                this[element.tagName] = attrObj;
-            } else {
-                this[element.tagName] = element.textContent?.trim() || null;
-            }
-        }
-    }
 }

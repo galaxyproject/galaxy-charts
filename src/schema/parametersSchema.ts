@@ -96,9 +96,10 @@ function inputSchema(input: InputElementType): SchemaType {
     return labelled(schema, input);
 }
 
-/** One branch per case, each fixing the test parameter's value and adding the case's inputs, and,
- * as for tools, a branch without the test parameter for the case its declared value selects. The
- * test parameter owns its name in every branch, so the branches never overlap. */
+/** One branch per case, each fixing the test parameter's value and adding the case's inputs. The
+ * branch of the case the declared value selects also accepts the test parameter left out, so its
+ * inputs are listed once. The test parameter owns its name in every branch, and only that branch
+ * leaves it optional, so the branches never overlap. */
 function conditionalSchema(input: InputElementType): SchemaType {
     const test = input.test_param;
     if (!test?.name) {
@@ -111,6 +112,7 @@ function conditionalSchema(input: InputElementType): SchemaType {
     const cases = (input.cases || []).filter(
         (inputCase, index, all) => all.findIndex((other) => other.value === inputCase.value) === index,
     );
+    const absent = selectCase(input);
     const branches = cases.map((inputCase) => {
         const branch = objectSchema(caseInputs(inputCase));
         const testSchema: SchemaType = { const: inputCase.value };
@@ -118,13 +120,11 @@ function conditionalSchema(input: InputElementType): SchemaType {
             testSchema.title = titles.get(inputCase.value);
         }
         branch.properties = { [test.name]: testSchema, ...(branch.properties as SchemaType) };
-        branch.required = [test.name];
+        if (inputCase !== absent) {
+            branch.required = [test.name];
+        }
         return branch;
     });
-    const absent = selectCase(input);
-    if (absent) {
-        branches.push(objectSchema(caseInputs(absent)));
-    }
     const schema: SchemaType = {
         type: "object",
         gx_type: "gx_conditional",

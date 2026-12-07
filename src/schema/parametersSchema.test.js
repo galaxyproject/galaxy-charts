@@ -104,20 +104,62 @@ describe("parametersSchema", () => {
         expect(dataset.gx_extensions).toEqual(["bed", "bigwig"]);
     });
 
-    test("gives a conditional one branch per case, and one for an absent test value", () => {
+    test("gives a conditional one branch per case, the declared case's also taking an absent test value", () => {
         const { mode } = schema.properties.settings.properties;
         expect(mode).toMatchObject({ gx_type: "gx_conditional", title: "Kind", description: "How much to configure." });
         expect(mode.oneOf.map((branch) => branch.properties.kind)).toEqual([
             { const: "simple", title: "Simple" },
             { const: "advanced", title: "Advanced" },
-            undefined,
         ]);
+        expect(mode.oneOf.map((branch) => branch.required)).toEqual([undefined, ["kind"]]);
         expect(mode.default).toEqual({ kind: "simple" });
         expect(valid({ settings: { mode: { kind: "advanced", depth: 2 } } })).toBe(true);
         expect(valid({ settings: { mode: { kind: "simple", depth: 2 } } })).toBe(false);
         expect(valid({ settings: { mode: { kind: "other" } } })).toBe(false);
         expect(valid({ settings: { mode: {} } })).toBe(true);
         expect(valid({ settings: { mode: { depth: 2 } } })).toBe(false);
+    });
+
+    test("lists a declared case's inputs once, also in a nested conditional", () => {
+        const inner = {
+            name: "layer",
+            type: "conditional",
+            test_param: { name: "type", type: "select", value: "dot" },
+            cases: [
+                { value: "dot", inputs: [{ name: "radius", type: "integer", min: "1" }] },
+                { value: "line", inputs: [] },
+            ],
+        };
+        const nested = [
+            {
+                name: "position",
+                type: "conditional",
+                test_param: { name: "encoding", type: "select", value: "columns" },
+                cases: [
+                    { value: "columns", inputs: [inner] },
+                    { value: "geometry", inputs: [] },
+                ],
+            },
+        ];
+        const built = parametersSchema({ name: "nested", settings: nested });
+        expect(JSON.stringify(built).match(/"radius"/g)).toHaveLength(1);
+        const check = new Ajv2020({ strict: false }).compile(built);
+        const samples = [
+            {},
+            { position: {} },
+            { position: { layer: { radius: 2 } } },
+            { position: { encoding: "columns", layer: { type: "dot", radius: 2 } } },
+            { position: { layer: { radius: 0 } } },
+            { position: { layer: { type: "line", radius: 2 } } },
+            { position: { encoding: "geometry", layer: {} } },
+            { position: { encoding: "other" } },
+        ];
+        const agreement = samples.map((values) => [
+            check({ settings: values }),
+            validateValues(nested, values).length === 0,
+        ]);
+        expect(agreement.map(([schema]) => schema)).toEqual([true, true, true, true, false, false, false, false]);
+        expect(agreement.filter(([schema, issues]) => schema !== issues)).toEqual([]);
     });
 
     test("keeps a repeated case or a case input named like the test parameter from overlapping", () => {

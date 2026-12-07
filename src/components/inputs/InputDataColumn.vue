@@ -9,6 +9,7 @@ import { getOptions } from "@/galaxy";
 const props = defineProps<{
     datasetId?: string;
     input: OptionInputType;
+    optional?: boolean;
 }>();
 
 // Define refs with appropriate types
@@ -31,7 +32,7 @@ async function loadColumns(): Promise<void> {
 
 // Initialize current value based on options
 function initializeValue(): void {
-    if (currentOptions.value.length > 0 && currentValue.value === null) {
+    if (!props.optional && currentOptions.value.length > 0 && currentValue.value === null) {
         currentValue.value = currentOptions.value[0].value;
     }
 }
@@ -47,6 +48,6 @@ watch(
 </script>
 
 <template>
-    <n-select v-if="datasetId" v-model:value="currentValue" :options="currentOptions" />
+    <n-select v-if="datasetId" v-model:value="currentValue" :clearable="optional" :options="currentOptions" />
     <n-input v-else v-model:value="currentValue" />
 </template>

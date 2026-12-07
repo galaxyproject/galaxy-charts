@@ -6,7 +6,7 @@ import { toBoolean } from "../utilities/toBoolean";
 
 export type CoercionType = "number" | "boolean";
 
-/** The flags a `data_column` may declare. */
+/** The flags a `data_column` or `data_field` may declare. */
 export type InputFlagType = "is_auto" | "is_text" | "is_number";
 
 /** A selected history dataset. */
@@ -67,6 +67,14 @@ export const INPUT_TYPES: Record<string, InputTypeSpec> = {
             ),
         options: { kind: "dataset_column", filters: ["is_auto", "is_text", "is_number"] },
         fallback: { value: "auto", requires: "is_auto" },
+    },
+    // Draws on the same dataset metadata as `data_column`, but stores the name a library addresses.
+    data_field: {
+        stores: z
+            .string()
+            .min(1)
+            .describe("Field name exactly as the dataset spells it: a column header or a GeoJSON property name."),
+        options: { kind: "dataset_column", filters: ["is_text", "is_number"] },
     },
     data: { stores: SelectedDataset, options: { kind: "history_dataset", from: "extension" } },
     data_table: {

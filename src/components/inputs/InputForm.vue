@@ -88,10 +88,11 @@ watch(
                     :optional="toBoolean(input.optional)"
                     @update:value="onUpdate" />
                 <InputDataColumn
-                    v-else-if="input.type === 'data_column'"
+                    v-else-if="['data_column', 'data_field'].includes(input.type)"
                     v-model:value="currentValues[input.name]"
                     :dataset-id="datasetId"
                     :input="input"
+                    :optional="toBoolean(input.optional)"
                     @update:value="onUpdate" />
                 <InputDataJson
                     v-else-if="input.type === 'data_json'"

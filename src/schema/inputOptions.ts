@@ -1,7 +1,7 @@
 /** Maps fetched Galaxy data to the values an input may hold. */
 import type { InputElementType, InputOptionType, InputValuesType } from "@/types";
 import { INPUT_TYPES } from "./inputTypes";
-import { parseColumns } from "@/utilities/parseColumns";
+import { parseColumns, parseFields } from "@/utilities/parseColumns";
 import { toBoolean } from "@/utilities/toBoolean";
 
 /** Declaration fields that determine an input's options. */
@@ -10,7 +10,10 @@ export type OptionInputType = Pick<InputElementType, "type"> &
 
 /** Payload for `dataset_column`. */
 export interface DatasetPayloadType {
+    metadata_column_names?: Array<string>;
     metadata_column_types?: Record<string, string>;
+    metadata_property_names?: Array<string>;
+    metadata_property_types?: Array<string>;
 }
 
 /** Payload for `history_dataset`. */
@@ -28,8 +31,11 @@ export interface DataTablePayloadType {
     table: string;
 }
 
-function datasetColumnOptions(input: OptionInputType, dataset: Required<DatasetPayloadType>): Array<InputOptionType> {
-    return parseColumns(dataset, toBoolean(input.is_auto), toBoolean(input.is_text), toBoolean(input.is_number));
+function datasetColumnOptions(input: OptionInputType, dataset: DatasetPayloadType): Array<InputOptionType> {
+    const [isText, isNumber] = [toBoolean(input.is_text), toBoolean(input.is_number)];
+    return input.type === "data_field"
+        ? parseFields(dataset, isText, isNumber)
+        : parseColumns(dataset, toBoolean(input.is_auto), isText, isNumber);
 }
 
 function historyDatasetOptions(contents: Array<HistoryDatasetPayloadType>): Array<InputOptionType> {
@@ -94,7 +100,7 @@ export function optionsFor(input: OptionInputType, payload?: unknown): Array<Inp
         case "data_table":
             return dataTableOptions((payload ?? []) as Array<DataTablePayloadType>);
         case "dataset_column":
-            return payload ? datasetColumnOptions(input, payload as Required<DatasetPayloadType>) : [];
+            return payload ? datasetColumnOptions(input, payload as DatasetPayloadType) : [];
         case "declared":
             return input.data ?? [];
         case "history_dataset":

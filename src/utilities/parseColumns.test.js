@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { parseColumns } from "./parseColumns";
+import { parseColumns, parseFields } from "./parseColumns";
 
 const mockDataset = {
     metadata_column_types: {
@@ -59,5 +59,30 @@ describe("parseColumns", () => {
     test("Returns empty array when dataset has no metadata_column_types", () => {
         const result = parseColumns({ metadata_column_types: {} }, false, false, false);
         expect(result).toEqual([]);
+    });
+});
+
+describe("parseFields", () => {
+    const columns = {
+        metadata_column_names: ["name", "count", "share"],
+        metadata_column_types: ["str", "int", "float"],
+    };
+    const properties = { metadata_property_names: ["name", "count"], metadata_property_types: ["str", "int"] };
+
+    test("Offers column names, filtered by type", () => {
+        expect(parseFields(columns, false, false).map((field) => field.value)).toEqual(["name", "count", "share"]);
+        expect(parseFields(columns, false, true)).toEqual([
+            { label: "count", value: "count" },
+            { label: "share", value: "share" },
+        ]);
+        expect(parseFields(columns, true, false)).toEqual([{ label: "name", value: "name" }]);
+    });
+
+    test("Offers GeoJSON property names, filtered by type", () => {
+        expect(parseFields(properties, false, true)).toEqual([{ label: "count", value: "count" }]);
+    });
+
+    test("Returns empty array when dataset has no names", () => {
+        expect(parseFields({ metadata_column_types: ["int"] }, false, false)).toEqual([]);
     });
 });

@@ -19,6 +19,13 @@ describe("optionsFor", () => {
         expect(text).toEqual([{ label: "Column: 1", value: "0" }]);
     });
 
+    test("a field offers names its filters allow, which it stores as given", () => {
+        const dataset = { metadata_column_names: ["name", "value"], metadata_column_types: ["str", "float"] };
+        const options = optionsFor({ name: "size", type: "data_field", is_number: "true" }, dataset);
+        expect(options).toEqual([{ label: "value", value: "value" }]);
+        expect(INPUT_TYPES.data_field.stores.safeParse(options[0].value).success).toBe(true);
+    });
+
     test("an auto column offers the sentinel first", () => {
         const dataset = { metadata_column_types: { 0: "int" } };
         const options = optionsFor({ name: "x", type: "data_column", is_auto: "true" }, dataset);

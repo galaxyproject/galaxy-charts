@@ -59,6 +59,13 @@ describe("InputDataColumn.vue", () => {
         expect(wrapper.find(".n-select").exists()).toBe(true);
     });
 
+    test("leaves an optional value unset", async () => {
+        const wrapper = mountComponent({ optional: true, value: null });
+        await flushPromises();
+        expect(wrapper.vm.currentOptions.length).toBeGreaterThan(0);
+        expect(wrapper.vm.currentValue).toBeNull();
+    });
+
     test("renders NInput when datasetId is missing", async () => {
         const wrapper = mountComponent({ datasetId: "" });
         await wrapper.vm.$nextTick();

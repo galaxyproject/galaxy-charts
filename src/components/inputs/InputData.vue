@@ -27,12 +27,10 @@ async function loadDatasets(query?: string): Promise<void> {
         loading.value = true;
         try {
             const options = await getOptions(props.input, { datasetId: props.datasetId, query });
-            if (options.length > 0) {
-                if (options.length >= HISTORY_LIMIT) {
-                    options.push({ label: "...filter for more", value: null, disabled: true });
-                }
-                currentOptions.value = options;
+            if (options.length >= HISTORY_LIMIT) {
+                options.push({ label: "...filter for more", value: null, disabled: true });
             }
+            currentOptions.value = options;
         } catch (err) {
             console.debug("[charts] Failed to request datasets.", err);
         } finally {

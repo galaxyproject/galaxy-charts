@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, afterEach } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import InputData from "@/components/inputs/InputData.vue";
+import InputSelect from "@/components/inputs/InputSelect.vue";
 
 // Shared Galaxy API mock: a dataset names the history its siblings are listed from
 const mockGet = vi.fn().mockImplementation(async (path) =>
@@ -52,6 +53,17 @@ describe("InputData.vue", () => {
         const calledUrl = mockGet.mock.calls.map(([url]) => url).find((url) => url.includes("/contents"));
         expect(calledUrl).toContain("extension-in");
         expect(calledUrl).toContain("bed");
+    });
+
+    test("a search with no matches clears the previous options", async () => {
+        const wrapper = mountComponent();
+        await flushPromises();
+        expect(wrapper.vm.currentOptions.length).toBe(2);
+        mockGet.mockImplementationOnce(async () => ({ data: [] }));
+        await wrapper.findComponent(InputSelect).vm.$emit("search", "nothing");
+        await flushPromises();
+        expect(mockGet.mock.calls.at(-1)[0]).toContain("name-contains&qv=nothing");
+        expect(wrapper.vm.currentOptions).toEqual([]);
     });
 
     test("shows selected dataset name", async () => {

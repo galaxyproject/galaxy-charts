@@ -138,8 +138,8 @@ watch(
                 <n-input
                     v-else
                     v-model:value="currentValues[input.name]"
-                    @change="() => input.deferred && onUpdate()"
-                    @update:value="() => !input.deferred && onUpdate()" />
+                    @change="() => toBoolean(input.deferred) && onUpdate()"
+                    @update:value="() => !toBoolean(input.deferred) && onUpdate()" />
             </div>
         </div>
     </div>

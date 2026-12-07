@@ -40,9 +40,9 @@ export interface InputCaseType {
 export interface InputElementType {
     cases?: Array<InputCaseType>;
     data?: Array<{ label: string; value: string }>;
-    deferred?: boolean;
+    deferred?: boolean | string;
     extension?: string;
-    filterable?: boolean;
+    filterable?: boolean | string;
     help?: string;
     is_auto?: string;
     is_text?: string;

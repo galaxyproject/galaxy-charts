@@ -335,3 +335,34 @@ describe("InputForm.vue", () => {
         });
     });
 });
+
+describe("InputForm.vue deferred text input", () => {
+    const mountText = (deferred) =>
+        mount(InputForm, {
+            props: { datasetId: "", inputs: [{ name: "text", type: "text", deferred }], values: { text: "a" } },
+        });
+
+    beforeEach(async () => {
+        const actual = await vi.importActual("@/utilities/toBoolean");
+        vi.mocked(toBoolean).mockImplementation(actual.toBoolean);
+    });
+
+    afterEach(() => {
+        vi.mocked(toBoolean).mockImplementation((val) => Boolean(val));
+    });
+
+    test.each([undefined, "false", false])("updates on every keystroke when deferred is %s", async (deferred) => {
+        const wrapper = mountText(deferred);
+        await wrapper.findComponent(NInput).vm.$emit("update:value", "b");
+        expect(wrapper.emitted("update:values")).toHaveLength(1);
+    });
+
+    test.each(["true", "TRUE", true])("updates only on change when deferred is %s", async (deferred) => {
+        const wrapper = mountText(deferred);
+        const input = wrapper.findComponent(NInput);
+        await input.vm.$emit("update:value", "b");
+        expect(wrapper.emitted("update:values")).toBeUndefined();
+        await input.vm.$emit("change", "b");
+        expect(wrapper.emitted("update:values")).toHaveLength(1);
+    });
+});

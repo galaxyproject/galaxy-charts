@@ -31,7 +31,7 @@ export function parseColumns(
     return columns;
 }
 
-/** Columns or GeoJSON feature properties by name, filtered by type like `parseColumns`. */
+/** Fields by name, from column metadata or else property metadata, filtered by type like `parseColumns`. */
 export function parseFields(dataset: DatasetPayloadType, isText: boolean, isNumber: boolean): Array<Column> {
     const hasColumns = Array.isArray(dataset.metadata_column_names);
     const names = (hasColumns ? dataset.metadata_column_names : dataset.metadata_property_names) ?? [];

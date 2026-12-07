@@ -78,7 +78,7 @@ describe("parseFields", () => {
         expect(parseFields(columns, true, false)).toEqual([{ label: "name", value: "name" }]);
     });
 
-    test("Offers GeoJSON property names, filtered by type", () => {
+    test("Offers property names when there are no column names, filtered by type", () => {
         expect(parseFields(properties, false, true)).toEqual([{ label: "count", value: "count" }]);
     });
 

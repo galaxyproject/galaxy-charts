@@ -10,8 +10,8 @@ export function historiesGetContents(
     limit: number = LIMIT,
 ) {
     const baseFilter = `q=deleted&qv=false&q=history_content_type&qv=dataset&q=visible&qv=true&`;
-    const extensionFilter = extension ? `q=extension-in&qv=${extension}&` : "";
-    const nameFilter = query ? `q=name-contains&qv=${query}&` : "";
+    const extensionFilter = extension ? `q=extension-in&qv=${encodeURIComponent(extension)}&` : "";
+    const nameFilter = query ? `q=name-contains&qv=${encodeURIComponent(query)}&` : "";
     return client.api(
         `api/histories/${historyId}/contents?v=dev&order=hid&${baseFilter}${extensionFilter}${nameFilter}limit=${limit}`,
     );

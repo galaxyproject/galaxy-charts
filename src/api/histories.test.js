@@ -27,6 +27,15 @@ describe("historiesGetContents", () => {
         expect(result).toEqual(mockData);
     });
 
+    it("encodes the search and the extensions so they cannot alter the query", async () => {
+        api.mockResolvedValue([]);
+        await historiesGetContents(client, historyId, "a&b #1+c", "fasta,twobit");
+        const callArg = api.mock.calls[0][0];
+        expect(callArg).toContain("q=name-contains&qv=a%26b%20%231%2Bc&");
+        expect(callArg).toContain("q=extension-in&qv=fasta%2Ctwobit&");
+        expect(new URLSearchParams(callArg.split("?")[1]).getAll("qv")).toContain("a&b #1+c");
+    });
+
     it("should omit optional filters when not provided", async () => {
         const mockData = [{ id: "d2" }];
         api.mockResolvedValue(mockData);

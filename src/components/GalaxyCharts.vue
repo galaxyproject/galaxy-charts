@@ -243,59 +243,64 @@ function update({ collapse, settings, tab, tracks, transcripts }: EmitUpdateType
 </script>
 
 <template>
-    <div v-if="errorMessage" class="m-2">
-        <n-alert type="error">
-            {{ errorMessage }}
-        </n-alert>
-    </div>
-    <div v-if="isLoading" class="m-2">
-        <span>
-            <ArrowPathIcon class="animate-spin size-4 inline mx-1" />
-        </span>
-        <span class="text-xs">Please wait...</span>
-    </div>
-    <div v-else class="grid h-screen" :class="{ 'grid-cols-[1fr_20rem]': !currentCollapse && hasPanel && hasDataset }">
-        <div v-if="datasetId" class="relative max-w-full h-screen overflow-hidden">
-            <slot
-                :dataset-id="datasetId"
-                :dataset-url="datasetUrl"
-                :root="root"
-                :settings="settingValues"
-                :specs="specValues"
-                :tracks="trackValues"
-                :transcripts="transcriptValues"
-                :save="save"
-                :update="update" />
+    <div class="flex flex-col h-screen">
+        <div v-if="errorMessage" class="m-2">
+            <n-alert type="error">
+                {{ errorMessage }}
+            </n-alert>
         </div>
-        <SideButton
-            v-if="currentCollapse && hasPanel && hasDataset"
-            button-class="m-2 absolute right-0 z-[9999]"
-            :circle="true"
-            :icon="ChevronDoubleLeftIcon"
-            title="Expand"
-            @click="onToggle" />
-        <SidePanel
-            v-if="(!currentCollapse && hasPanel) || !hasDataset"
-            :current-tab="currentTab"
-            :dataset-id="datasetId"
-            :logo-url="logoUrl"
-            :plugin-description="pluginDescription"
-            :plugin-html="pluginHtml"
-            :plugin-name="pluginName"
-            :save="visualizationEmbedded ? undefined : save"
-            :setting-inputs="settingInputs"
-            :setting-values="settingValues"
-            :spec-values="specValues"
-            :track-inputs="trackInputs"
-            :track-values="trackValues"
-            :transcript-values="transcriptValues"
-            :visualization-id="currentVisualizationId"
-            :visualization-title="currentVisualizationTitle"
-            @update:settings="updateSettings"
-            @update:tab="updateTab"
-            @update:tracks="updateTracks"
-            @update:transcripts="updateTranscripts"
-            @update:visualization-title="updateVisualizationTitle"
-            @toggle="onToggle" />
+        <div v-if="isLoading" class="m-2">
+            <span>
+                <ArrowPathIcon class="animate-spin size-4 inline mx-1" />
+            </span>
+            <span class="text-xs">Please wait...</span>
+        </div>
+        <div
+            v-else
+            class="grid flex-1 min-h-0"
+            :class="{ 'grid-cols-[1fr_20rem]': !currentCollapse && hasPanel && hasDataset }">
+            <div v-if="datasetId" class="relative max-w-full h-full overflow-hidden">
+                <slot
+                    :dataset-id="datasetId"
+                    :dataset-url="datasetUrl"
+                    :root="root"
+                    :settings="settingValues"
+                    :specs="specValues"
+                    :tracks="trackValues"
+                    :transcripts="transcriptValues"
+                    :save="save"
+                    :update="update" />
+            </div>
+            <SideButton
+                v-if="currentCollapse && hasPanel && hasDataset"
+                button-class="m-2 absolute right-0 z-[9999]"
+                :circle="true"
+                :icon="ChevronDoubleLeftIcon"
+                title="Expand"
+                @click="onToggle" />
+            <SidePanel
+                v-if="(!currentCollapse && hasPanel) || !hasDataset"
+                :current-tab="currentTab"
+                :dataset-id="datasetId"
+                :logo-url="logoUrl"
+                :plugin-description="pluginDescription"
+                :plugin-html="pluginHtml"
+                :plugin-name="pluginName"
+                :save="visualizationEmbedded ? undefined : save"
+                :setting-inputs="settingInputs"
+                :setting-values="settingValues"
+                :spec-values="specValues"
+                :track-inputs="trackInputs"
+                :track-values="trackValues"
+                :transcript-values="transcriptValues"
+                :visualization-id="currentVisualizationId"
+                :visualization-title="currentVisualizationTitle"
+                @update:settings="updateSettings"
+                @update:tab="updateTab"
+                @update:tracks="updateTracks"
+                @update:transcripts="updateTranscripts"
+                @update:visualization-title="updateVisualizationTitle"
+                @toggle="onToggle" />
+        </div>
     </div>
 </template>

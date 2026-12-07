@@ -245,6 +245,21 @@ describe("build user interface", () => {
         expect(wrapper.vm.errorMessage).toContain("Failed to save");
     });
 
+    test("an error takes its place above the layout, which keeps the rest of the screen", async () => {
+        const incoming = { visualization_config: { dataset_id: "MY_DATASET_ID" }, visualization_plugin: {} };
+        const wrapper = mountTarget({ incoming });
+        await flushPromises();
+        vi.spyOn(visualizations, "visualizationsSave").mockRejectedValueOnce(new Error("fail"));
+        await wrapper.vm["save"]({});
+        await wrapper.vm.$nextTick();
+        const column = wrapper.find(".n-alert").element.closest(".flex-col");
+        expect(column.classList.contains("h-screen")).toBe(true);
+        const layout = wrapper.find(".grid");
+        expect(layout.element.parentElement).toBe(column);
+        expect(layout.classes()).toEqual(expect.arrayContaining(["flex-1", "min-h-0"]));
+        expect(layout.classes()).not.toContain("h-screen");
+    });
+
     test("onToggle switches currentCollapse state", async () => {
         const wrapper = mountTarget({ incoming: { visualization_config: {} } });
         await wrapper.vm.$nextTick();

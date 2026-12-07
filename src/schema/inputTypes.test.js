@@ -69,6 +69,16 @@ describe("the published registry matches what the inputs actually write", () => 
         }
     });
 
+    test("a field is stored as its name, never as an option object", () => {
+        expect(INPUT_TYPES.data_field.stores.safeParse("value").success).toBe(true);
+        expect(INPUT_TYPES.data_field.stores.safeParse({ id: "value" }).success).toBe(false);
+        expect(INPUT_TYPES.data_field.stores.safeParse(0).success).toBe(false);
+        expect(INPUT_TYPES.data_field.stores.safeParse("").success).toBe(false);
+        const schema = inputTypeRegistry("test").types.data_field.stores;
+        expect(schema.description).toMatch(/plain string/i);
+        expect(schema.description).toMatch(/never an index or an object/i);
+    });
+
     test("the published contract says what a column value is, not merely that it is a string", () => {
         const schema = inputTypeRegistry("test").types.data_column.stores;
         expect(schema.pattern).toBe("^(auto|\\d+)$");

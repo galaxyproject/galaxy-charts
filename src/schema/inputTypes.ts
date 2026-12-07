@@ -68,12 +68,12 @@ export const INPUT_TYPES: Record<string, InputTypeSpec> = {
         options: { kind: "dataset_column", filters: ["is_auto", "is_text", "is_number"] },
         fallback: { value: "auto", requires: "is_auto" },
     },
-    // Draws on the same dataset metadata as `data_column`, but stores the name a library addresses.
+    // Draws on the same dataset metadata as `data_column`, but stores the field's name.
     data_field: {
         stores: z
             .string()
             .min(1)
-            .describe("Field name exactly as the dataset spells it: a column header or a GeoJSON property name."),
+            .describe("Field name as a plain string, exactly as offered. Never an index or an object."),
         options: { kind: "dataset_column", filters: ["is_text", "is_number"] },
     },
     data: { stores: SelectedDataset, options: { kind: "history_dataset", from: "extension" } },

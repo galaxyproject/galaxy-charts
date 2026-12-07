@@ -45,6 +45,7 @@ export default defineConfig({
         tailwindcss(),
         cssInjectedByJsPlugin(),
         Checker({
+            overlay: false,
             vueTsc: {
                 tsconfigPath: path.resolve(import.meta.dirname, "tsconfig.json"),
                 terminal: true,

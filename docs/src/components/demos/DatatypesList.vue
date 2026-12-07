@@ -504,8 +504,7 @@ const DATATYPES = [
 <template>
     <span class="datatypes-list">
         <template v-for="(dt, index) in DATATYPES" :key="dt">
-            <code>{{ dt }}</code
-            ><span v-if="index < DATATYPES.length - 1">, </span><span v-else>.</span>
+            <code>{{ dt }}</code><span v-if="index < DATATYPES.length - 1">, </span><span v-else>.</span>
         </template>
     </span>
 </template>

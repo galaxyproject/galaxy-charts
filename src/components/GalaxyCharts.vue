@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { NAlert } from "naive-ui";
 import { computed, nextTick, ref } from "vue";
-import { ArrowPathIcon, ChevronDoubleLeftIcon } from "@heroicons/vue/24/outline";
+import { ChevronDoubleLeftIcon } from "@heroicons/vue/24/outline";
 import { datasetsGetUrl } from "@/api/datasets";
 import { visualizationsSave, type VisualizationConfig } from "@/api/visualizations";
 import SideButton from "@/components/SideButton.vue";
@@ -39,17 +39,19 @@ const { root, visualizationConfig, visualizationEmbedded, visualizationId, visua
 const currentCollapse = ref<boolean>(props.collapse);
 const currentTab = ref<TabType | undefined>(props.tab);
 const errorMessage = ref<string>("");
-const isLoading = ref<boolean>(true);
-const pluginDescription = ref<string>("");
-const pluginHtml = ref<string>("");
-const pluginLogo = ref<string>("");
-const pluginName = ref<string>("");
-const settingInputs = ref<Array<InputElementType>>([]);
-const settingValues = ref<InputValuesType>({});
-const specValues = ref<InputValuesType>({});
-const trackInputs = ref<Array<InputElementType>>([]);
-const trackValues = ref<Array<InputValuesType>>([]);
-const transcriptValues = ref<Array<TranscriptMessageType>>([]);
+
+// Collect plugin details and parse incoming settings
+const parsed = loadPlugin();
+const pluginDescription = ref<string>(parsed?.plugin.description || "");
+const pluginHtml = ref<string>(parsed?.plugin.html || "");
+const pluginLogo = ref<string>(parsed?.plugin.logo || "");
+const pluginName = ref<string>(parsed?.plugin.name || "");
+const settingInputs = ref<Array<InputElementType>>(parsed?.plugin.settings || []);
+const settingValues = ref<InputValuesType>(parsed?.settings || {});
+const specValues = ref<InputValuesType>(parsed?.specs || {});
+const trackInputs = ref<Array<InputElementType>>(parsed?.plugin.tracks || []);
+const trackValues = ref<Array<InputValuesType>>(parsed?.tracks || []);
+const transcriptValues = ref<Array<TranscriptMessageType>>(parsed?.transcripts || []);
 
 // Create local copies of props with reactivity
 const currentVisualizationId = ref<string | null>(visualizationId);
@@ -58,31 +60,16 @@ const currentVisualizationTitle = ref<string>(visualizationTitle);
 // Target origin for host messages
 const hostOrigin = toOrigin(root) ?? "*";
 
-let savedState: string | undefined;
-
 // Store values in config store
 const configStore = useConfigStore();
 configStore.setCredentials(props.credentials || "include");
 configStore.setRoot(root || "/");
 
-// Collect plugin details and parse incoming settings
-parsePlugin(visualizationPlugin, visualizationConfig).then(({ plugin, settings, specs, tracks, transcripts }) => {
-    isLoading.value = false;
-    pluginDescription.value = plugin.description || "";
-    pluginHtml.value = plugin.html || "";
-    pluginLogo.value = plugin.logo || "";
-    pluginName.value = plugin.name || "";
-    settingInputs.value = plugin.settings || [];
-    settingValues.value = settings;
-    specValues.value = specs || {};
-    trackInputs.value = plugin.tracks || [];
-    trackValues.value = tracks;
-    transcriptValues.value = transcripts;
-    savedState = currentState();
-});
-
 // Get visualization dataset id
 const datasetId = computed(() => visualizationConfig.dataset_id || "");
+
+// The loaded state, which unsaved changes are compared against
+let savedState: string | undefined = parsed && currentState();
 
 // Get visualization dataset url
 const datasetUrl = computed(() => {
@@ -104,6 +91,17 @@ const hasPanel = computed(() => hasChat.value || hasSettings.value || hasTracks.
 
 // Determine logo URL
 const logoUrl = computed(() => pluginLogo.value && `${root}${pluginLogo.value}`);
+
+// Parse the plugin and its stored values, or report why they cannot be
+function loadPlugin(): ReturnType<typeof parsePlugin> | undefined {
+    let result;
+    try {
+        result = parsePlugin(visualizationPlugin, visualizationConfig);
+    } catch (e) {
+        errorMessage.value = `Failed to load plugin: ${e}`;
+    }
+    return result;
+}
 
 // Toggle side panel visibility
 function onToggle() {
@@ -249,14 +247,8 @@ function update({ collapse, settings, tab, tracks, transcripts }: EmitUpdateType
                 {{ errorMessage }}
             </n-alert>
         </div>
-        <div v-if="isLoading" class="m-2">
-            <span>
-                <ArrowPathIcon class="animate-spin size-4 inline mx-1" />
-            </span>
-            <span class="text-xs">Please wait...</span>
-        </div>
         <div
-            v-else
+            v-if="parsed"
             class="grid flex-1 min-h-0"
             :class="{ 'grid-cols-[1fr_20rem]': !currentCollapse && hasPanel && hasDataset }">
             <div v-if="datasetId" class="relative max-w-full h-full overflow-hidden">

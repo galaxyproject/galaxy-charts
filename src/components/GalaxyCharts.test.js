@@ -30,7 +30,6 @@ describe("build user interface", () => {
             visualization_config: { dataset_id: "MY_DATASET_ID" },
         };
         const wrapper = mountTarget({ collapse: false, incoming });
-        expect(wrapper.html()).toContain("Please wait...");
         await wrapper.vm.$nextTick();
         const elements = wrapper.findAll("pre");
         const values = ["MY_DATASET_ID", "/api/datasets/MY_DATASET_ID/display", "/", "{}", "{}", "[]"];
@@ -52,7 +51,6 @@ describe("build user interface", () => {
             },
         };
         const wrapper = mountTarget({ collapse: false, incoming });
-        expect(wrapper.html()).toContain("Please wait...");
         await wrapper.vm.$nextTick();
         const elements = wrapper.findAll("pre");
         const values = [
@@ -613,16 +611,24 @@ describe("Slot rendering conditions", () => {
         expect(wrapper.text()).toContain("DATASET_1");
     });
 
-    test("Loading state shows while plugin is being parsed", async () => {
+    test("the layout renders as soon as the plugin is parsed on mount", async () => {
         const incoming = {
             visualization_config: { dataset_id: "DATASET_1" },
         };
         const wrapper = mountTarget({ incoming });
-        expect(wrapper.html()).toContain("Please wait...");
-        expect(wrapper.find(".grid").exists()).toBe(false);
-        await wrapper.vm.$nextTick();
-        expect(wrapper.html()).not.toContain("Please wait...");
         expect(wrapper.find(".grid").exists()).toBe(true);
+    });
+
+    test("a plugin that fails to parse shows its error instead of a layout", async () => {
+        const incoming = {
+            visualization_config: { dataset_id: "MY_DATASET_ID" },
+            visualization_plugin: { settings: "not a list" },
+        };
+        const wrapper = mountTarget({ incoming });
+        await flushPromises();
+        expect(wrapper.find(".n-alert").text()).toContain("Failed to load plugin");
+        expect(wrapper.find(".grid").exists()).toBe(false);
+        expect(wrapper.find("pre").exists()).toBe(false);
     });
 
     test("SidePanel receives correct props", async () => {

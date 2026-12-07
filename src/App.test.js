@@ -10,7 +10,6 @@ describe("build user interface", () => {
         appDiv.id = "app";
         document.body.appendChild(appDiv);
         const wrapper = mount(App);
-        expect(wrapper.html()).toContain("Please wait...");
         await wrapper.vm.$nextTick();
         expect(wrapper.find(LOGO).exists()).toBeTruthy();
     });
@@ -30,7 +29,6 @@ describe("build user interface", () => {
             },
         };
         const wrapper = mount(App, { props: { incoming } });
-        expect(wrapper.html()).toContain("Please wait...");
         await wrapper.vm.$nextTick();
         expect(wrapper.find(LOGO).exists()).toBeTruthy();
         const pre = wrapper.findAll("pre");

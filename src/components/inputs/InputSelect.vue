@@ -63,12 +63,12 @@ const mapped = computed(() => {
         });
     }
 
-    if (props.optional) {
-        result.unshift({ label: "-- Clear Selection --", value: "", disabled: false });
-    }
-
     if (props.sort) {
         result.sort((a, b) => a.label.localeCompare(b.label));
+    }
+
+    if (props.optional) {
+        result.unshift({ label: "-- Clear Selection --", value: "", disabled: false });
     }
 
     return result;

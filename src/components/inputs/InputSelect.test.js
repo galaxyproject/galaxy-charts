@@ -39,6 +39,19 @@ describe("InputSelect.vue", () => {
         expect(selectOptions.length).toBe(3);
     });
 
+    test("keeps the clear entry first when the options are sorted", async () => {
+        const wrapper = mountComponent({
+            optional: true,
+            sort: true,
+            options: [
+                { label: "Zulu", value: { id: "z" } },
+                { label: "_local", value: { id: "l" } },
+            ],
+        });
+        await flushPromises();
+        expect(wrapper.vm.mapped.map((option) => option.label)).toEqual(["-- Clear Selection --", "_local", "Zulu"]);
+    });
+
     test("updates currentValue when selection changes", async () => {
         const wrapper = mountComponent();
         await flushPromises();

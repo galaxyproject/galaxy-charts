@@ -82,6 +82,16 @@ describe("parseFields", () => {
         expect(parseFields(properties, false, true)).toEqual([{ label: "count", value: "count" }]);
     });
 
+    test("Offers boolean properties only where no type is required", () => {
+        const flags = {
+            metadata_property_names: ["name", "count", "active"],
+            metadata_property_types: ["str", "int", "bool"],
+        };
+        expect(parseFields(flags, false, false).map((field) => field.value)).toEqual(["name", "count", "active"]);
+        expect(parseFields(flags, true, false).map((field) => field.value)).toEqual(["name"]);
+        expect(parseFields(flags, false, true).map((field) => field.value)).toEqual(["count"]);
+    });
+
     test("Returns empty array when dataset has no names", () => {
         expect(parseFields({ metadata_column_types: ["int"] }, false, false)).toEqual([]);
     });

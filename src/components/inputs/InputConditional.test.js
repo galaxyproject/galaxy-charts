@@ -2,6 +2,7 @@ import { describe, test, expect, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import InputConditional from "@/components/inputs/InputConditional.vue";
 import InputForm from "@/components/inputs/InputForm.vue";
+import InputDataColumn from "@/components/inputs/InputDataColumn.vue";
 import { NSelect, NSwitch } from "naive-ui";
 
 vi.mock("@/utilities/parseDefaults", () => ({
@@ -268,5 +269,29 @@ describe("InputConditional Component", () => {
         const emitted = wrapper.emitted("update:value");
         expect(emitted).toBeFalsy();
         expect(wrapper.vm.currentInputs).toBeDefined();
+    });
+
+    test("gives an input of another case its own control, even with the same name", async () => {
+        const input = {
+            name: "mode",
+            type: "conditional",
+            test_param: {
+                name: "kind",
+                type: "select",
+                data: [
+                    { label: "Numbers", value: "numbers" },
+                    { label: "Labels", value: "labels" },
+                ],
+            },
+            cases: [
+                { value: "numbers", inputs: [{ name: "column", type: "data_column", is_number: "true" }] },
+                { value: "labels", inputs: [{ name: "column", type: "data_column", is_text: "true" }] },
+            ],
+        };
+        const wrapper = mount(InputConditional, { props: { datasetId: "", input, value: { kind: "numbers" } } });
+        const first = wrapper.findComponent(InputDataColumn).vm.$.uid;
+        await wrapper.setProps({ value: { kind: "labels" } });
+        expect(wrapper.findComponent(InputDataColumn).props("input").is_text).toBe("true");
+        expect(wrapper.findComponent(InputDataColumn).vm.$.uid).not.toBe(first);
     });
 });

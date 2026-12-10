@@ -90,6 +90,11 @@ function onUpdate(newValues: InputValuesType) {
     <n-switch v-if="testParam.type === 'boolean'" v-model:value="switchTestValue" />
     <n-select v-else v-model:value="currentTestValue" :options="testParam.data" />
     <div v-if="currentInputs.length" class="border border-dotted border-green-600 rounded mt-2 p-2">
-        <InputForm :dataset-id="datasetId" :inputs="currentInputs" :values="value" @update:values="onUpdate" />
+        <InputForm
+            :key="currentTestValue"
+            :dataset-id="datasetId"
+            :inputs="currentInputs"
+            :values="value"
+            @update:values="onUpdate" />
     </div>
 </template>

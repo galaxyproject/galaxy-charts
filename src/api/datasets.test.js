@@ -65,16 +65,26 @@ describe("datasetsGetColumns", () => {
         );
     });
 
-    it("should return an empty array when API returns no data", async () => {
-        const datasetId = "dataset1";
-        const columnList = [0];
+    it("returns an empty column for each requested column of an empty dataset", async () => {
         fetch.mockResolvedValue({
             ok: true,
             json: async () => ({ data: [] }),
         });
-        const result = await datasetsGetColumns(datasetId, columnList);
-        expect(fetch).toHaveBeenCalled();
-        expect(result).toEqual([]);
+        expect(await datasetsGetColumns("dataset1", [0, 1])).toEqual([[], []]);
+    });
+
+    it.each([
+        ["no rows", {}],
+        ["rows that are not a list", { data: null }],
+        ["a row with fewer columns than requested", { data: [["a", 1], ["b"]] }],
+    ])("rejects a response with %s", async (_, response) => {
+        fetch.mockResolvedValue({
+            ok: true,
+            json: async () => response,
+        });
+        await expect(datasetsGetColumns("dataset1", [0, 1])).rejects.toThrow(
+            "Dataset dataset1 returned incomplete column data.",
+        );
     });
 
     it("should throw an error when API call fails", async () => {

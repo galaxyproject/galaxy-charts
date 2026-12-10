@@ -27,7 +27,7 @@
         "dist"
     ],
     "scripts": {
-        "dev": "vite",
+        "dev": "vite --bypass-lock",
         "build": "vite build && vite build --config vite.config.runtime.js",
         "preview": "vite preview",
         "lint": "eslint 'src/**/*.{js,ts,vue}' 'lib/**/*.ts'",

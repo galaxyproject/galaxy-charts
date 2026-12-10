@@ -57,20 +57,17 @@ async function render() {
     }
 }
 
+const exampleSettings = {
+    my_boolean_name: true,
+    my_conditional_0: { my_condition: "true", my_case_true: "set to new value" },
+};
+
 function onSave() {
-    emit("save", {
-        job_id: "xyz",
-        setting_boolean: true,
-        setting_conditional: { test_condition: "true", case_true: "set to new value" },
-    });
+    emit("save", { settings: exampleSettings });
 }
 
 function onUpdate() {
-    emit("update", {
-        job_id: "xyz",
-        setting_boolean: true,
-        setting_conditional: { test_condition: "true", case_true: "set to new value" },
-    });
+    emit("update", { settings: exampleSettings });
 }
 
 onMounted(() => {

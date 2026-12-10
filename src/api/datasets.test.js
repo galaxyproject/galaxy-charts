@@ -77,6 +77,7 @@ describe("datasetsGetColumns", () => {
         ["no rows", {}],
         ["rows that are not a list", { data: null }],
         ["a row with fewer columns than requested", { data: [["a", 1], ["b"]] }],
+        ["a row that is not a list", { data: [["a", 1], { 0: "b", 1: 2 }] }],
     ])("rejects a response with %s", async (_, response) => {
         fetch.mockResolvedValue({
             ok: true,

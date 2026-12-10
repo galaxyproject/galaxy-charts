@@ -44,18 +44,19 @@ function checkValue(input: InputElementType, value: unknown, path: string): Arra
 }
 
 /** One object's issues. `discriminator` names the test parameter when the object is a conditional's:
- * declared beside the selected case's inputs, and valid once it selects that case. */
+ * declared beside the selected case's inputs, and valid once it selects that case. It holds the case's
+ * label, read as a string as the form reads it, so a list or an object selects none. */
 function checkLevel(
     inputs: Array<InputElementType>,
     values: unknown,
     path: string,
     discriminator?: string,
 ): Array<ValueIssueType> {
-    const names = inputs.map((input) => input.name);
-    const declared = [...new Set(discriminator ? [discriminator, ...names] : names)].filter(Boolean).sort();
-    if (!declared.length) {
+    if (values === null || values === undefined) {
         return [];
     }
+    const names = inputs.map((input) => input.name);
+    const declared = [...new Set(discriminator ? [discriminator, ...names] : names)].filter(Boolean).sort();
     if (!isObject(values)) {
         return [{ code: "not_object", path, declared }];
     }
@@ -64,29 +65,39 @@ function checkLevel(
         .sort()
         .map((name) => ({ code: "undeclared", path: join(path, name), name, declared }));
     for (const input of inputs) {
-        if (!Object.hasOwn(values, input.name)) {
+        const value = values[input.name];
+        if (!Object.hasOwn(values, input.name) || value === null || value === undefined) {
             continue;
         }
-        const value = values[input.name];
         const here = join(path, input.name);
         if (input.type === "conditional") {
             const testName = input.test_param?.name ?? "";
-            const inputCase = selectCase(input, isObject(value) ? value : {});
+            if (!isObject(value)) {
+                issues.push({ code: "not_object", path: here, declared: [testName].filter(Boolean) });
+                continue;
+            }
+            const testValue = value[testName];
+            const validLabel =
+                testValue === null ||
+                testValue === undefined ||
+                ["string", "number", "boolean"].includes(typeof testValue);
+            const inputCase = validLabel ? selectCase(input, value) : undefined;
             if (!inputCase) {
                 const cases = (input.cases || []).map((c) => c.value);
                 issues.push({ code: "no_case", path: join(here, testName), test: testName, cases });
                 continue;
             }
             issues.push(...checkLevel(inputCase.inputs || [], value, here, testName));
-        } else if (value !== null && value !== undefined) {
+        } else {
             issues.push(...checkValue(input, value, here));
         }
     }
     return issues;
 }
 
-/** Every way `values` departs from the input contract `inputs` declare, in declaration order;
- * empty when it conforms. A value left unset is not a departure. */
+/** Every way `values` departs from the input contract `inputs` declare; empty when it conforms. At
+ * each level, undeclared names come first in alphabetical order, then the declared inputs' issues in
+ * declaration order, a conditional's in place. A value or level left unset is not a departure. */
 export function validateValues(inputs: Array<InputElementType> | undefined, values: unknown): Array<ValueIssueType> {
     return checkLevel(inputs || [], values, "");
 }

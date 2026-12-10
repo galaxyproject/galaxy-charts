@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { isProxy } from "vue";
 import { useColumnsStore } from "@/store/columnsStore";
 import { datasetsGetColumns } from "@/api/datasets";
 
@@ -116,6 +117,13 @@ describe("useColumnsStore", () => {
             { x: ["Alanine", "Arginine", "Asparagine"], y: [0.61, 0.6, 0.06] },
             { x: [0.61, 0.6, 0.06], y: ["Alanine", "Arginine", "Asparagine"] },
         ]);
+    });
+
+    it("hands out the fetched arrays without reactive proxies", async () => {
+        datasetsGetColumns.mockResolvedValueOnce([[1, 2, 3]]);
+        const [{ x }] = await store.fetchColumns("plain", [{ x: "0" }], ["x"]);
+        expect(isProxy(x)).toBe(false);
+        expect(x).toEqual([1, 2, 3]);
     });
 
     it("caches nothing for a dataset that cannot provide columns yet", async () => {

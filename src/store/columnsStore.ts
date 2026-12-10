@@ -1,10 +1,9 @@
-import { ref } from "vue";
-import { datasetsGetColumns } from "@/api/datasets";
+import { datasetsGetColumns, type ColumnValueType } from "@/api/datasets";
 
 const SPECIAL_KEYS = ["auto"];
 
 // Define the structure for columns
-const columns = ref<Record<string, Record<string, any>>>({});
+const columns: Record<string, Record<string, Array<ColumnValueType>>> = {};
 
 interface Track {
     [key: string]: string | undefined;
@@ -37,14 +36,14 @@ export function useColumnsStore() {
 
     async function fetchColumns(datasetId: string, tracks: Track[], keys: string[]): Promise<Record<string, any>[]> {
         if (keys.length > 0 && checkColumns(tracks, keys)) {
-            columns.value[datasetId] = columns.value[datasetId] || {};
-            const columnsAvailable = Object.keys(columns.value[datasetId]);
+            columns[datasetId] = columns[datasetId] || {};
+            const columnsAvailable = Object.keys(columns[datasetId]);
             const columnsList = getColumns(tracks, keys).filter((x) => !columnsAvailable.includes(x));
             if (columnsList.length > 0) {
                 const columnsData = await datasetsGetColumns(datasetId, columnsList);
                 if (columnsData) {
                     for (const [index, column] of columnsList.entries()) {
-                        columns.value[datasetId][column] = columnsData[index];
+                        columns[datasetId][column] = columnsData[index];
                     }
                 }
             }
@@ -55,7 +54,7 @@ export function useColumnsStore() {
                 keys.forEach((key) => {
                     const column = track[key];
                     if (column && !SPECIAL_KEYS.includes(column)) {
-                        trackEntry[key] = columns.value[datasetId][column];
+                        trackEntry[key] = columns[datasetId][column];
                     }
                 });
                 results.push(trackEntry);

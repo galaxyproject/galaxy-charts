@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, ref, watch } from "vue";
+import { computed, h } from "vue";
 import { NSelect, NIcon } from "naive-ui";
 import { PlusIcon } from "@heroicons/vue/24/outline";
 import { optionValue } from "@/schema/inputOptions";
@@ -28,7 +28,7 @@ const emit = defineEmits<{
 }>();
 
 const currentValue = defineModel<InputValuesType | null>("value");
-const selectValue = ref<string | null>(null);
+const selectValue = computed(() => currentValue.value?.id ?? null);
 
 // Build lookup table from id to full value object (pure computed)
 const valuesLookup = computed(() => {
@@ -75,7 +75,6 @@ const mapped = computed(() => {
 });
 
 function onUpdate(newId: string | null) {
-    selectValue.value = newId;
     currentValue.value = newId ? valuesLookup.value[newId] : null;
 }
 
@@ -89,14 +88,6 @@ function renderLabel(option: { label: string }) {
 function renderTag({ option }: { option: Record<string, any> }) {
     return h("div", { class: "z-[1] whitespace-nowrap text-ellipsis overflow-hidden" }, option.label ?? "");
 }
-
-watch(
-    () => currentValue.value,
-    (val) => {
-        selectValue.value = val?.id ?? null;
-    },
-    { immediate: true },
-);
 </script>
 
 <template>

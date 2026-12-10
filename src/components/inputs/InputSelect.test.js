@@ -60,7 +60,7 @@ describe("InputSelect.vue", () => {
         expect(wrapper.vm.selectValue).toBe("2");
         wrapper.vm.onUpdate("");
         expect(wrapper.vm.currentValue).toBeNull();
-        expect(wrapper.vm.selectValue).toBe("");
+        expect(wrapper.vm.selectValue).toBeNull();
     });
 
     test("shows warning if not optional and no selection", async () => {
@@ -93,5 +93,21 @@ describe("InputSelect.vue", () => {
         wrapper.vm.onUpdate("3");
         expect(wrapper.vm.currentValue).toEqual(extraValue);
         expect(wrapper.vm.selectValue).toBe("3");
+    });
+
+    test("selects the value the parent sets", async () => {
+        const wrapper = mountComponent({ value: options[0].value });
+        expect(wrapper.findComponent(NSelect).props("value")).toBe("1");
+        await wrapper.setProps({ value: options[1].value });
+        expect(wrapper.findComponent(NSelect).props("value")).toBe("2");
+        await wrapper.setProps({ value: null });
+        expect(wrapper.findComponent(NSelect).props("value")).toBeNull();
+    });
+
+    test("keeps the selected value when the options change", async () => {
+        const wrapper = mountComponent({ value: options[1].value });
+        await wrapper.setProps({ options: [options[0]] });
+        expect(wrapper.findComponent(NSelect).props("value")).toBe("2");
+        expect(wrapper.vm.mapped.find((o) => o.value === "2")?.label).toBe("B");
     });
 });

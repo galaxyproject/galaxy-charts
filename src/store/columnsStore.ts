@@ -48,9 +48,9 @@ export function useColumnsStore() {
                 }
             }
 
-            const results: Record<string, any>[] = [];
+            const results: Array<Record<string, Array<ColumnValueType>>> = [];
             tracks.forEach((track) => {
-                const trackEntry: Record<string, any> = {};
+                const trackEntry: Record<string, Array<ColumnValueType>> = {};
                 keys.forEach((key) => {
                     const column = track[key];
                     if (column && !SPECIAL_KEYS.includes(column)) {

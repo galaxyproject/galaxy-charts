@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, h } from "vue";
-import { NSelect, NIcon } from "naive-ui";
+import { NSelect, NIcon, type SelectOption } from "naive-ui";
 import { PlusIcon } from "@heroicons/vue/24/outline";
 import { optionValue } from "@/schema/inputOptions";
 import type { InputOptionType, InputValuesType } from "@/types";
@@ -85,8 +85,9 @@ function renderLabel(option: { label: string }) {
     ]);
 }
 
-function renderTag({ option }: { option: Record<string, any> }) {
-    return h("div", { class: "z-[1] whitespace-nowrap text-ellipsis overflow-hidden" }, option.label ?? "");
+function renderTag({ option }: { option: SelectOption }) {
+    const label = typeof option.label === "string" ? option.label : "";
+    return h("div", { class: "z-[1] whitespace-nowrap text-ellipsis overflow-hidden" }, label);
 }
 </script>
 

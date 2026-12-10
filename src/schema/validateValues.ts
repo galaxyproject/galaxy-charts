@@ -45,14 +45,14 @@ function checkValue(input: InputElementType, value: unknown, path: string): Arra
 
 /** One object's issues. `discriminator` names the test parameter when the object is a conditional's:
  * declared beside the selected case's inputs, and valid once it selects that case. It holds the case's
- * label, read as a string as the form reads it, so a list or an object selects none. */
+ * label as a string, as the form writes it, so any other value selects none. */
 function checkLevel(
     inputs: Array<InputElementType>,
     values: unknown,
     path: string,
     discriminator?: string,
 ): Array<ValueIssueType> {
-    if (values === null || values === undefined) {
+    if (values === undefined) {
         return [];
     }
     const names = inputs.map((input) => input.name);
@@ -66,7 +66,11 @@ function checkLevel(
         .map((name) => ({ code: "undeclared", path: join(path, name), name, declared }));
     for (const input of inputs) {
         const value = values[input.name];
-        if (!Object.hasOwn(values, input.name) || value === null || value === undefined) {
+        if (
+            !Object.hasOwn(values, input.name) ||
+            value === undefined ||
+            (value === null && input.type !== "conditional")
+        ) {
             continue;
         }
         const here = join(path, input.name);
@@ -77,10 +81,7 @@ function checkLevel(
                 continue;
             }
             const testValue = value[testName];
-            const validLabel =
-                testValue === null ||
-                testValue === undefined ||
-                ["string", "number", "boolean"].includes(typeof testValue);
+            const validLabel = testValue === undefined || typeof testValue === "string";
             const inputCase = validLabel ? selectCase(input, value) : undefined;
             if (!inputCase) {
                 const cases = (input.cases || []).map((c) => c.value);
@@ -97,7 +98,8 @@ function checkLevel(
 
 /** Every way `values` departs from the input contract `inputs` declare; empty when it conforms. At
  * each level, undeclared names come first in alphabetical order, then the declared inputs' issues in
- * declaration order, a conditional's in place. A value or level left unset is not a departure. */
+ * declaration order, a conditional's in place. A level or value left out is not a departure, nor is
+ * null for an input other than a conditional, which the form writes for one left unset. */
 export function validateValues(inputs: Array<InputElementType> | undefined, values: unknown): Array<ValueIssueType> {
     return checkLevel(inputs || [], values, "");
 }

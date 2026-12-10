@@ -61,22 +61,22 @@ describe("parametersSchema", () => {
 
     test("describes each input with its type, label, help, bounds and default", () => {
         const { title, count, flag, column } = schema.properties.settings.properties;
-        expect(title).toMatchObject({ type: "string", gx_type: "gx_text", title: "Title", default: "Chart" });
+        expect(title).toMatchObject({ type: ["string", "null"], gx_type: "gx_text", title: "Title", default: "Chart" });
         expect(title.description).toBe("Shown above the chart.");
-        expect(count).toMatchObject({ type: "integer", minimum: 1, maximum: 10, default: 3 });
+        expect(count).toMatchObject({ type: ["integer", "null"], minimum: 1, maximum: 10, default: 3 });
         expect(schema.properties.settings.properties.mode.oneOf[1].properties.depth).toEqual({
-            type: "integer",
+            type: ["integer", "null"],
             minimum: 0,
             gx_type: "gx_integer",
         });
-        expect(flag).toMatchObject({ type: "boolean", default: false });
+        expect(flag).toMatchObject({ type: ["boolean", "null"], default: false });
         expect(column).toMatchObject({ pattern: "^(auto|\\d+)$", default: "auto" });
         expect(column.description).toMatch(/^The values\. Zero-based column index/);
     });
 
     test("names a textarea as tools do, a text parameter with an area", () => {
         expect(schema.properties.tracks.items.properties.notes).toEqual({
-            type: "string",
+            type: ["string", "null"],
             gx_type: "gx_text",
             gx_area: true,
         });
@@ -94,6 +94,7 @@ describe("parametersSchema", () => {
         expect(schema.properties.settings.properties.shape.oneOf).toEqual([
             { const: "circle", title: "Circle" },
             { const: "square", title: "Square" },
+            { type: "null" },
         ]);
     });
 
@@ -259,32 +260,34 @@ describe("parametersSchema and validateValues on the same configurations", () =>
     const check = new Ajv2020({ strict: false }).compile(parametersSchema({ name: "verdicts", settings: inputs }));
 
     test.each([
-        ["nothing set", {}, true, true],
-        ["an unset level", null, false, true],
-        ["an unset integer", { count: null }, false, true],
-        ["an unset text", { title: null }, false, true],
-        ["an unset conditional", { mode: null }, false, true],
-        ["an unset test value", { mode: { kind: null } }, false, true],
-        ["an unset case input", { mode: { kind: "advanced", depth: null } }, false, true],
-        ["an integer in range", { count: 5 }, true, true],
-        ["an integer as text", { count: "5" }, false, false],
-        ["an integer below its minimum", { count: 0 }, false, false],
-        ["a fraction for an integer", { count: 2.5 }, false, false],
-        ["a case input in range", { mode: { kind: "advanced", depth: 1 } }, true, true],
-        ["a case input below its minimum", { mode: { kind: "advanced", depth: -1 } }, false, false],
-        ["a test value in a list", { mode: { kind: ["advanced"] } }, false, false],
-        ["a conditional given as its test value", { mode: "advanced" }, false, false],
-        ["an undeclared case", { mode: { kind: "other" } }, false, false],
-        ["a boolean case label as text", { toggle: { on: "true", size: 2 } }, true, true],
-        ["a boolean case label as a boolean", { toggle: { on: true, size: 2 } }, false, true],
-        ["the other boolean case as a boolean", { toggle: { on: false } }, false, true],
-        ["a number for a boolean case label", { toggle: { on: 1 } }, false, false],
-        ["the default numeric case", { level: {} }, true, true],
-        ["a numeric case label as text", { level: { n: "2", detail: "x" } }, true, true],
-        ["a numeric case label as a number", { level: { n: 2, detail: "x" } }, false, true],
-        ["an undeclared numeric case", { level: { n: "3" } }, false, false],
-    ])("%s", (_, values, schemaAccepts, validatorAccepts) => {
-        expect(check({ settings: values })).toBe(schemaAccepts);
-        expect(validateValues(inputs, values).length === 0).toBe(validatorAccepts);
+        ["nothing set", {}, true],
+        ["an unset level", null, false],
+        ["an unset integer", { count: null }, true],
+        ["an unset text", { title: null }, true],
+        ["an unset select", { shape: null }, true],
+        ["an unset dataset", { dataset: null }, true],
+        ["an unset conditional", { mode: null }, false],
+        ["an unset test value", { mode: { kind: null } }, false],
+        ["an unset case input", { mode: { kind: "advanced", depth: null } }, true],
+        ["an integer in range", { count: 5 }, true],
+        ["an integer as text", { count: "5" }, false],
+        ["an integer below its minimum", { count: 0 }, false],
+        ["a fraction for an integer", { count: 2.5 }, false],
+        ["a case input in range", { mode: { kind: "advanced", depth: 1 } }, true],
+        ["a case input below its minimum", { mode: { kind: "advanced", depth: -1 } }, false],
+        ["a test value in a list", { mode: { kind: ["advanced"] } }, false],
+        ["a conditional given as its test value", { mode: "advanced" }, false],
+        ["an undeclared case", { mode: { kind: "other" } }, false],
+        ["a boolean case label as text", { toggle: { on: "true", size: 2 } }, true],
+        ["a boolean case label as a boolean", { toggle: { on: true, size: 2 } }, false],
+        ["the other boolean case as a boolean", { toggle: { on: false } }, false],
+        ["a number for a boolean case label", { toggle: { on: 1 } }, false],
+        ["the default numeric case", { level: {} }, true],
+        ["a numeric case label as text", { level: { n: "2", detail: "x" } }, true],
+        ["a numeric case label as a number", { level: { n: 2, detail: "x" } }, false],
+        ["an undeclared numeric case", { level: { n: "3" } }, false],
+    ])("%s", (_, values, accepted) => {
+        expect(check({ settings: values })).toBe(accepted);
+        expect(validateValues(inputs, values).length === 0).toBe(accepted);
     });
 });

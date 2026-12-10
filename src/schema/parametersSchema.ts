@@ -65,6 +65,7 @@ function inputSchema(input: InputElementType): SchemaType {
         input.type === "textarea"
             ? { ...storesSchema(spec.stores), gx_type: "gx_text", gx_area: true }
             : { ...storesSchema(spec.stores), gx_type: `gx_${input.type}` };
+    schema.type = [schema.type, "null"];
     for (const bound of spec.bounds || []) {
         const value = declaredNumber(declared(input, bound));
         if (value !== undefined) {
@@ -75,7 +76,7 @@ function inputSchema(input: InputElementType): SchemaType {
     if (options?.kind === "declared") {
         const offered = choices(input.data);
         if (offered.length) {
-            schema.oneOf = offered;
+            schema.oneOf = [...offered, { type: "null" }];
         }
     } else if (options) {
         const source: SchemaType = { kind: options.kind };

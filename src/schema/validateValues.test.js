@@ -47,14 +47,19 @@ describe("a config within the declared input contract", () => {
         expect(validateValues(inputs, parseValues(inputs, { count: 2 }))).toEqual([]);
     });
 
-    test("a value left unset is not a departure", () => {
+    test("a value left out or null is not a departure", () => {
         expect(validateValues(inputs, { count: null, title: undefined })).toEqual([]);
-        expect(validateValues(inputs, { mode: null, dataset: undefined })).toEqual([]);
+        expect(validateValues(inputs, { dataset: null, mode: undefined })).toEqual([]);
     });
 
-    test("a level left unset is not a departure, whatever it declares", () => {
+    test("a level left out is not a departure, whatever it declares", () => {
         expect(validateValues(inputs, undefined)).toEqual([]);
-        expect(validateValues(inputs, null)).toEqual([]);
+    });
+
+    test("a null level or conditional is not an object", () => {
+        expect(validateValues(inputs, null)).toEqual([expect.objectContaining({ code: "not_object", path: "" })]);
+        expect(validateValues([], null)).toEqual([{ code: "not_object", path: "", declared: [] }]);
+        expect(codes({ mode: null })).toEqual([["not_object", "mode"]]);
     });
 });
 
@@ -82,7 +87,6 @@ describe("departures from the contract, each with a code and the path it is at",
         ]);
         expect(validateValues([], {})).toEqual([]);
         expect(validateValues(undefined, undefined)).toEqual([]);
-        expect(validateValues([], null)).toEqual([]);
     });
 
     test("a level that declares nothing and is not an object", () => {
@@ -151,14 +155,14 @@ describe("departures from the contract, each with a code and the path it is at",
         expect(validateValues(undefaulted, { mode: ["advanced"] })).toEqual(issue);
     });
 
-    test("an unset test value falls back to the default, a supplied one has to name a case", () => {
+    test("a test value left out falls back to the default, a supplied one has to name a case", () => {
         const mode = inputs.find((input) => input.name === "mode");
         const check = (values, declared = inputs) =>
             validateValues(declared, { mode: values }).map((issue) => [issue.code, issue.path]);
-        expect(check({ kind: null })).toEqual([]);
+        expect(check({})).toEqual([]);
         expect(check({ depth: 1 })).toEqual([["undeclared", "mode.depth"]]);
         expect(check({ kind: "advanced", depth: 1 })).toEqual([]);
-        for (const kind of ["expert", ["advanced"], { advanced: true }, true, 1]) {
+        for (const kind of ["expert", null, ["advanced"], { advanced: true }, true, 1]) {
             expect(check({ kind, depth: 1 })).toEqual([["no_case", "mode.kind"]]);
         }
         const undefaulted = [{ ...mode, test_param: { name: "kind", type: "select" } }];
@@ -166,7 +170,7 @@ describe("departures from the contract, each with a code and the path it is at",
         expect(check({ kind: "advanced" }, undefaulted)).toEqual([]);
     });
 
-    test("a boolean test parameter selects its case by label, as the form stores it", () => {
+    test("a boolean test parameter selects its case by its label as a string, as the form stores it", () => {
         const toggle = [
             {
                 name: "mode",
@@ -179,12 +183,10 @@ describe("departures from the contract, each with a code and the path it is at",
             },
         ];
         const check = (values) => validateValues(toggle, { mode: values }).map((issue) => [issue.code, issue.path]);
-        for (const on of ["true", true]) {
-            expect(check({ on, depth: 1 })).toEqual([]);
-        }
-        for (const on of ["false", false]) {
-            expect(check({ on })).toEqual([]);
-        }
+        expect(check({ on: "true", depth: 1 })).toEqual([]);
+        expect(check({ on: "false" })).toEqual([]);
+        expect(check({ on: true, depth: 1 })).toEqual([["no_case", "mode.on"]]);
+        expect(check({ on: false })).toEqual([["no_case", "mode.on"]]);
         expect(check({ on: ["true"], depth: 1 })).toEqual([["no_case", "mode.on"]]);
         expect(check({ on: "maybe" })).toEqual([["no_case", "mode.on"]]);
     });

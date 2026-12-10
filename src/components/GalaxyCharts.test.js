@@ -240,7 +240,7 @@ describe("build user interface", () => {
         await wrapper.vm.$nextTick();
         vi.spyOn(visualizations, "visualizationsSave").mockRejectedValueOnce(new Error("fail"));
         await wrapper.vm["save"]({});
-        expect(wrapper.vm.errorMessage).toContain("Failed to save");
+        expect(wrapper.vm.errorMessage).toBe("Failed to save: fail");
     });
 
     test("an error takes its place above the layout, which keeps the rest of the screen", async () => {

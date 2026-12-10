@@ -204,7 +204,7 @@ async function save({ settings, tracks, transcripts }: EmitSaveType = {}): Promi
         postMessage();
         return { status: created ? "created" : "updated" };
     } catch (e) {
-        return fail(`Failed to save: ${e}`);
+        return fail(`Failed to save: ${e instanceof Error ? e.message : e}`);
     }
 }
 

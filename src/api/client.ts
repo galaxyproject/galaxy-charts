@@ -17,7 +17,8 @@ async function fetchApi(path: string, options: RequestInit): ResponseType {
             const data = await response.json();
             return { data, response };
         } else {
-            rethrowSimple(response);
+            const data = await response.json().catch(() => undefined);
+            rethrowSimple({ response: { data, status: response.status, statusText: response.statusText } });
         }
     } catch (err) {
         rethrowSimple(err);

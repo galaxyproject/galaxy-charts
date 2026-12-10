@@ -56,15 +56,22 @@ describe("GalaxyApi queue behavior", () => {
         await expect(api.GET("/fail")).rejects.toThrow("Network failed");
     });
 
-    it("should propagate HTTP errors to consumer", async () => {
+    it("should propagate Galaxy's error message to consumer", async () => {
         fetch.mockImplementation(async () => {
-            return {
-                ok: false,
-                status: 500,
-                statusText: "Internal Server Error",
-            };
+            return new Response(JSON.stringify({ err_msg: "Provided API key is not valid.", err_code: 401001 }), {
+                status: 401,
+                statusText: "Unauthorized",
+            });
         });
         const api = GalaxyApi();
-        await expect(api.POST("/fail", {})).rejects.toThrow("Request failed.");
+        await expect(api.POST("/fail", {})).rejects.toThrow("Provided API key is not valid.");
+    });
+
+    it("should propagate the HTTP status when the error has no message", async () => {
+        fetch.mockImplementation(async () => {
+            return new Response("<html>Bad Gateway</html>", { status: 502, statusText: "Bad Gateway" });
+        });
+        const api = GalaxyApi();
+        await expect(api.GET("/fail")).rejects.toThrow("Bad Gateway (502)");
     });
 });

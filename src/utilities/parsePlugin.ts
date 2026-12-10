@@ -65,7 +65,7 @@ function formatConditional(input: InputElementType, values: InputValuesType = {}
 }
 
 // Parse values with conditional handling
-export function parseValues(inputs?: Array<InputElementType>, values?: InputValuesType): InputValuesType {
+export function parseValues(inputs?: Array<InputElementType> | null, values?: InputValuesType): InputValuesType {
     const result = { ...values };
 
     inputs?.forEach((input) => {
@@ -80,7 +80,7 @@ export function parseValues(inputs?: Array<InputElementType>, values?: InputValu
 }
 
 // Parse tracks with nested values
-function parseTracks(inputs?: Array<InputElementType>, tracks?: Array<InputValuesType>): Array<InputValuesType> {
+function parseTracks(inputs?: Array<InputElementType> | null, tracks?: Array<InputValuesType>): Array<InputValuesType> {
     const values = [...(tracks || [])];
     if (inputs?.length) {
         if (values.length === 0) {

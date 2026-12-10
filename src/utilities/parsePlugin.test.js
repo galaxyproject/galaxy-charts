@@ -42,6 +42,15 @@ describe("parsePlugin function", () => {
         expect(result).toEqual({ plugin: emptyPlugin, settings: {}, specs: {}, tracks: [], transcripts: [] });
     });
 
+    test("Treats null settings and tracks, as Galaxy sends them, as none declared", async () => {
+        const nullPlugin = { settings: null, tracks: null };
+        const config = { settings: { kept: 1 }, tracks: [{ kept: 2 }] };
+        const result = parsePlugin(nullPlugin, config);
+        expect(result.settings).toEqual({ kept: 1 });
+        expect(result.tracks).toEqual([{ kept: 2 }]);
+        expect(parseValues(null, { kept: 1 })).toEqual({ kept: 1 });
+    });
+
     test("Handles missing config settings by using defaults", async () => {
         const partialConfig = { settings: { opacity: "0.1", visible: "false" } };
         const result = await parsePlugin(mockPlugin, partialConfig);

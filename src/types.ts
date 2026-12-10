@@ -63,7 +63,7 @@ export interface InputElementType {
         value?: string;
     };
     type: string;
-    url: string;
+    url?: string;
     value?: string;
 }
 
@@ -112,8 +112,8 @@ export interface PluginType {
     logo?: string | null;
     description?: string | null;
     specs?: Record<string, string>;
-    settings?: Array<InputElementType>;
-    tracks?: Array<InputElementType>;
+    settings?: Array<InputElementType> | null;
+    tracks?: Array<InputElementType> | null;
 }
 
 /** Requests */

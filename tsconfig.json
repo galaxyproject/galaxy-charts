@@ -20,5 +20,5 @@
         "emitDeclarationOnly": false
     },
     "include": ["lib/**/*", "src/**/*.ts", "src/**/*.vue"],
-    "exclude": ["dist/**/*", "docs/**/*", "node_modules/**/*", "src/App.vue", "src/Plugin.vue"]
+    "exclude": ["dist/**/*", "docs/**/*", "node_modules/**/*"]
 }

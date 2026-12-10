@@ -85,10 +85,10 @@ describe("the runtime entry ships its own typings", () => {
         expect(runtimeTypes).not.toBe(pkg.exports["."].types);
     });
 
-    test("they are emitted where the runtime build writes them", () => {
+    test("they are the file the runtime build rolls its declarations up into", () => {
         const config = fs.readFileSync(path.join(ROOT, "vite.config.runtime.js"), "utf8");
-        const outDir = /outDirs: path\.resolve\(import\.meta\.dirname, "([^"]+)"\)/.exec(config)?.[1];
-        expect(outDir).toBeTruthy();
-        expect(path.normalize(runtimeTypes)).toBe(path.normalize(`./${outDir}/lib/galaxy-charts-runtime.d.ts`));
+        const rollup = /publicTrimmedFilePath: path\.resolve\(root, "([^"]+)"\)/.exec(config)?.[1];
+        expect(rollup).toBeTruthy();
+        expect(path.normalize(runtimeTypes)).toBe(path.normalize(`./${rollup}`));
     });
 });

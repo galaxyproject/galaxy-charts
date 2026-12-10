@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -14,13 +14,13 @@ function run(command, args, cwd) {
 }
 
 function check(label, command, args, cwd) {
-    const log = path.join(cwd, "check.log");
     try {
-        execFileSync("sh", ["-c", `${[command, ...args].join(" ")} > check.log 2>&1`], { cwd });
+        run(command, args, cwd);
         console.log(`ok    ${label}`);
-    } catch {
+    } catch (error) {
         failures.push(label);
-        console.log(`FAIL  ${label}\n${readFileSync(log, "utf8").trim()}\n`);
+        const output = [error.stdout, error.stderr].filter(Boolean).join("\n").trim();
+        console.log(`FAIL  ${label}\n${output}\n`);
     }
 }
 
@@ -140,7 +140,7 @@ export { app, GalaxyApi, getOptions, optionValue, settings, transcripts, useColu
 const MAIN_SMOKE = `import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-const installed = realpathSync(fileURLToPath(import.meta.resolve("galaxy-charts/runtime")));
+const installed = realpathSync(fileURLToPath(import.meta.resolve("galaxy-charts")));
 if (!installed.startsWith(realpathSync(process.cwd()) + "/node_modules/galaxy-charts/")) {
     throw new Error("galaxy-charts resolves outside the consumer project: " + installed);
 }
@@ -221,6 +221,7 @@ for (const vue of vueVersions) {
 }
 
 if (failures.length) {
-    console.log(`\n${failures.length} failed: ${failures.join("; ")}`);
+    console.log(`\n${failures.length} failed: ${failures.join("; ")}\nkept ${work}`);
     process.exit(1);
 }
+rmSync(work, { recursive: true });

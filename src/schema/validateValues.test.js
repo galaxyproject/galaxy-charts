@@ -61,6 +61,7 @@ describe("a config within the declared input contract", () => {
     test("a level left out is not a departure, whatever it declares", () => {
         expect(validateValues(inputs, undefined)).toEqual([]);
         expect(validateValues(undefined, undefined)).toEqual([]);
+        expect(validateValues(null, {})).toEqual([]);
     });
 });
 

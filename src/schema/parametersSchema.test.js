@@ -75,7 +75,7 @@ describe("parametersSchema", () => {
         });
         expect(schema.properties.settings.properties.mode.oneOf[1].properties.depth).toEqual({
             gx_type: "gx_integer",
-            anyOf: [{ type: "integer", minimum: 0 }, { type: "null" }],
+            anyOf: [{ type: "integer", minimum: 0, maximum: Number.MAX_SAFE_INTEGER }, { type: "null" }],
         });
         expect(flag).toEqual({ type: ["boolean", "null"], gx_type: "gx_boolean", default: false });
         expect(column).toMatchObject({ default: "auto", description: "The values." });
@@ -258,6 +258,50 @@ describe("parametersSchema", () => {
             validateValues(settings, values).length === 0,
         ]);
         expect(agreement.filter(([schema, issues]) => schema !== issues)).toEqual([]);
+    });
+
+    test("states the integer range zod enforces, so both refuse the same numbers", () => {
+        const numbers = [
+            { name: "any", type: "integer" },
+            { name: "low", type: "integer", min: "-5" },
+            { name: "real", type: "float" },
+        ];
+        const built = parametersSchema({ name: "numbers", settings: numbers });
+        const { any, low, real } = built.properties.settings.properties;
+        const safe = Number.MAX_SAFE_INTEGER;
+        expect(any.anyOf[0]).toEqual({ type: "integer", minimum: -safe, maximum: safe });
+        expect(low.anyOf[0]).toEqual({ type: "integer", minimum: -5, maximum: safe });
+        expect(real).toEqual({ type: ["number", "null"], gx_type: "gx_float" });
+        const check = new Ajv2020({ strict: false }).compile(built);
+        const samples = [
+            [{ any: safe }, true],
+            [{ any: -safe }, true],
+            [{ any: safe + 1 }, false],
+            [{ any: -safe - 1 }, false],
+            [{ low: -5 }, true],
+            [{ low: -6 }, false],
+            [{ low: safe + 1 }, false],
+            [{ real: 1e300 }, true],
+        ];
+        for (const [values, accepted] of samples) {
+            expect(check({ settings: values })).toBe(accepted);
+            expect(validateValues(numbers, values).length === 0).toBe(accepted);
+        }
+        expect(validateValues(numbers, { any: safe + 1 })).toMatchObject([{ code: "out_of_bounds", max: safe }]);
+        expect(validateValues(numbers, { low: -6 })).toMatchObject([{ code: "out_of_bounds", min: -5 }]);
+    });
+
+    test("declares both levels, also when a plugin declares no inputs for them, as the editor stores both", () => {
+        expect(parametersSchema({ name: "bare", settings: null, tracks: null })).toEqual(
+            parametersSchema({ name: "bare" }),
+        );
+        const check = new Ajv2020({ strict: false }).compile(parametersSchema({ name: "bare" }));
+        expect(check({ settings: {}, tracks: [] })).toBe(true);
+        expect(check({})).toBe(true);
+        expect(check({ settings: { x: 1 } })).toBe(false);
+        expect(check({ tracks: [{ x: 1 }] })).toBe(false);
+        expect(validateValues(undefined, {})).toEqual([]);
+        expect(validateValues(undefined, { x: 1 })).toMatchObject([{ code: "undeclared", path: "x" }]);
     });
 
     test("types tracks as a list", () => {

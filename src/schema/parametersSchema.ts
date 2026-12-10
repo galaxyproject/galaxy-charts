@@ -111,29 +111,18 @@ function levelShape(inputs: Array<InputElementType>): Record<string, z.ZodType> 
 }
 
 /** The model of one level of values, such as the settings or one track. */
-export function levelModel(inputs: Array<InputElementType> = []): z.ZodObject {
-    return z.strictObject(levelShape(inputs));
+export function levelModel(inputs?: Array<InputElementType> | null): z.ZodObject {
+    return z.strictObject(levelShape(inputs || []));
 }
 
-/** The schema of `{settings, tracks}` for one plugin. A value left out takes its default. */
+/** The schema of `{settings, tracks}` for one plugin. Both levels are declared, also when empty, as
+ * the editor stores both. */
 export function parametersSchema(plugin: PluginType): Record<string, unknown> {
-    const shape: Record<string, z.ZodType> = {};
-    if (plugin.settings?.length) {
-        shape.settings = levelModel(plugin.settings).optional();
-    }
-    if (plugin.tracks?.length) {
-        shape.tracks = z.array(levelModel(plugin.tracks)).optional();
-    }
-    const model = z.strictObject(shape).meta({ title: plugin.html || plugin.name });
-    return z.toJSONSchema(model, {
-        io: "input",
-        // Drops the bounds zod adds to every integer, which state the safe range rather than a limit.
-        override: ({ jsonSchema }) => {
-            for (const key of ["minimum", "maximum"] as const) {
-                if (Math.abs(Number(jsonSchema[key])) === Number.MAX_SAFE_INTEGER) {
-                    delete jsonSchema[key];
-                }
-            }
-        },
-    }) as Record<string, unknown>;
+    const model = z
+        .strictObject({
+            settings: levelModel(plugin.settings).optional(),
+            tracks: z.array(levelModel(plugin.tracks)).optional(),
+        })
+        .meta({ title: plugin.html || plugin.name });
+    return z.toJSONSchema(model, { io: "input" }) as Record<string, unknown>;
 }

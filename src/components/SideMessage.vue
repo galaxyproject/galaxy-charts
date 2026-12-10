@@ -16,9 +16,15 @@ const md = new MarkdownIt({
     breaks: true,
 });
 
+md.renderer.rules.link_open = (tokens, idx, options, _env, self) => {
+    tokens[idx].attrSet("target", "_blank");
+    tokens[idx].attrSet("rel", "noopener noreferrer");
+    return self.renderToken(tokens, idx, options);
+};
+
 function renderMarkdown(source: string) {
     const html = md.render(source);
-    return DOMPurify.sanitize(html);
+    return DOMPurify.sanitize(html, { ADD_ATTR: ["target"] });
 }
 </script>
 

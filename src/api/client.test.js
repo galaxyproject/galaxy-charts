@@ -74,4 +74,12 @@ describe("GalaxyApi queue behavior", () => {
         const api = GalaxyApi();
         await expect(api.GET("/fail")).rejects.toThrow("Bad Gateway (502)");
     });
+
+    it("names the HTTP status when the response has no status text", async () => {
+        fetch.mockImplementation(async () => {
+            return new Response("<html>Bad Gateway</html>", { status: 502 });
+        });
+        const api = GalaxyApi();
+        await expect(api.GET("/fail")).rejects.toThrow(/^Request failed \(502\)$/);
+    });
 });

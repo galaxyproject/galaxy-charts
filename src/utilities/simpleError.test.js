@@ -21,6 +21,11 @@ describe("errorMessageAsString", () => {
         expect(errorMessageAsString(error)).toBe("Not Found (404)");
     });
 
+    test("Names the code when the status text is empty", () => {
+        const error = { response: { statusText: "", status: 404 } };
+        expect(errorMessageAsString(error)).toBe("Request failed (404)");
+    });
+
     test("Returns message from an Error object", () => {
         const error = new Error("Something went wrong");
         expect(errorMessageAsString(error)).toBe("Something went wrong");

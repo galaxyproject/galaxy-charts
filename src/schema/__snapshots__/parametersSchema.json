@@ -115,7 +115,7 @@
                         "is_number": true
                     },
                     "default": "auto",
-                    "description": "The values.",
+                    "description": "The values. Zero-based column index as a string, or \"auto\". Never a column name. The form labels columns from 1, so the column shown as \"Column: 5\" stores \"4\".",
                     "anyOf": [
                         {
                             "type": "string",
@@ -133,6 +133,7 @@
                         "kind": "dataset_column",
                         "is_text": true
                     },
+                    "description": "Field name as a plain string, exactly as offered. Never an index or an object.",
                     "anyOf": [
                         {
                             "type": "string",

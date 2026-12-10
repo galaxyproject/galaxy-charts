@@ -10,12 +10,13 @@ import { declaredDefault, declaredNumber, INPUT_TYPES } from "./inputTypes";
 
 type MetaType = Record<string, unknown>;
 
-function described(meta: MetaType, label?: string, help?: string): MetaType {
+function described(meta: MetaType, label?: string, ...notes: Array<string | undefined>): MetaType {
     if (label) {
         meta.title = label;
     }
-    if (help) {
-        meta.description = help;
+    const description = notes.filter(Boolean).join(" ");
+    if (description) {
+        meta.description = description;
     }
     return meta;
 }
@@ -71,7 +72,7 @@ function inputModel(input: InputElementType): z.ZodType {
     if (fallback !== undefined && typeof fallback !== "object") {
         meta.default = fallback;
     }
-    return model.optional().meta(described(meta, input.label, input.help));
+    return model.optional().meta(described(meta, input.label, input.help, spec.stores.description));
 }
 
 /** One branch per case, each fixing the test parameter's value and adding the case's inputs. The

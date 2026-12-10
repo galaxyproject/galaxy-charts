@@ -78,7 +78,8 @@ describe("parametersSchema", () => {
             anyOf: [{ type: "integer", minimum: 0, maximum: Number.MAX_SAFE_INTEGER }, { type: "null" }],
         });
         expect(flag).toEqual({ type: ["boolean", "null"], gx_type: "gx_boolean", default: false });
-        expect(column).toMatchObject({ default: "auto", description: "The values." });
+        expect(column).toMatchObject({ default: "auto" });
+        expect(column.description).toMatch(/^The values\. Zero-based column index/);
         expect(column.anyOf[0]).toMatchObject({ type: "string", pattern: "^(auto|\\d+)$" });
         expect(column.anyOf[0].description).toMatch(/^Zero-based column index/);
     });

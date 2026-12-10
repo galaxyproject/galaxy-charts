@@ -138,7 +138,7 @@ export const TRANSCRIPT_ROLE = {
     ASSISTANT: "assistant",
     SYSTEM: "system",
     USER: "user",
-};
+} as const;
 
 export type TranscriptRoleType = (typeof TRANSCRIPT_ROLE)[keyof typeof TRANSCRIPT_ROLE];
 
@@ -147,7 +147,7 @@ export const TRANSCRIPT_VARIANT_ASSISTANT = {
     CONFIRM: "confirm",
     // encodes data not shown to user
     DATA: "data",
-};
+} as const;
 
 export const TRANSCRIPT_VARIANT_USER = {
     // user accepts confirmation
@@ -158,7 +158,7 @@ export const TRANSCRIPT_VARIANT_USER = {
     REJECT: "reject",
     // user requests stop
     STOP: "stop",
-};
+} as const;
 
 export const TRANSCRIPT_VARIANT = { ...TRANSCRIPT_VARIANT_ASSISTANT, ...TRANSCRIPT_VARIANT_USER };
 

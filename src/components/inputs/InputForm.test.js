@@ -366,3 +366,15 @@ describe("InputForm.vue deferred text input", () => {
         expect(wrapper.emitted("update:values")).toHaveLength(1);
     });
 });
+
+describe("InputForm.vue textarea rows", () => {
+    test.each([
+        [undefined, "3"],
+        ["5", "5"],
+    ])("renders rows %s as %s", (rows, expected) => {
+        const wrapper = mount(InputForm, {
+            props: { datasetId: "", inputs: [{ name: "notes", type: "textarea", rows }], values: {} },
+        });
+        expect(wrapper.find("textarea").attributes("rows")).toBe(expected);
+    });
+});

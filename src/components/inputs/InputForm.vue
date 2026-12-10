@@ -132,7 +132,7 @@ watch(
                 <n-input
                     v-else-if="input.type === 'textarea'"
                     v-model:value="currentValues[input.name]"
-                    :rows="Number(input.rows)"
+                    :rows="input.rows ? Number(input.rows) : undefined"
                     type="textarea"
                     @update:value="onUpdate" />
                 <n-input

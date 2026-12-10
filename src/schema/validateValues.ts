@@ -74,7 +74,10 @@ function translate(issue: z.core.$ZodIssue): Array<ValueIssueType> {
 /** Every way `values` departs from what `inputs` declare; empty when it conforms. A level or value
  * left out is not a departure, nor is null for an input other than a conditional. Throws for a
  * declaration the schema cannot be built from, such as an unknown input type. */
-export function validateValues(inputs: Array<InputElementType> | undefined, values: unknown): Array<ValueIssueType> {
+export function validateValues(
+    inputs: Array<InputElementType> | null | undefined,
+    values: unknown,
+): Array<ValueIssueType> {
     const parsed = levelModel(inputs).optional().safeParse(values);
     return parsed.success ? [] : parsed.error.issues.flatMap(translate);
 }

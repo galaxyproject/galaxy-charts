@@ -89,6 +89,15 @@ const hasTracks = computed(() => trackInputs.value.length > 0);
 // Determine wether the panel should be shown
 const hasPanel = computed(() => hasChat.value || hasSettings.value || hasTracks.value);
 
+// Overlay errors on the visualization, short of the side panel or its expand button
+const errorOverlay = computed(() => {
+    let right = "right-0";
+    if (hasPanel.value) {
+        right = currentCollapse.value ? "right-12" : "right-[20rem]";
+    }
+    return parsed && datasetId.value ? `absolute top-0 left-0 z-10 ${right}` : "";
+});
+
 // Determine logo URL
 const logoUrl = computed(() => pluginLogo.value && `${root}${pluginLogo.value}`);
 
@@ -241,9 +250,9 @@ function update({ collapse, settings, tab, tracks, transcripts }: EmitUpdateType
 </script>
 
 <template>
-    <div class="flex flex-col h-screen">
-        <div v-if="errorMessage" class="m-2">
-            <n-alert type="error">
+    <div class="relative flex flex-col h-screen">
+        <div v-if="errorMessage" class="m-2" :class="errorOverlay">
+            <n-alert type="error" closable @close="errorMessage = ''">
                 {{ errorMessage }}
             </n-alert>
         </div>
@@ -251,7 +260,7 @@ function update({ collapse, settings, tab, tracks, transcripts }: EmitUpdateType
             v-if="parsed"
             class="grid flex-1 min-h-0"
             :class="{ 'grid-cols-[1fr_20rem]': !currentCollapse && hasPanel && hasDataset }">
-            <div v-if="datasetId" class="relative max-w-full h-full overflow-hidden">
+            <div v-if="datasetId" class="relative isolate max-w-full h-full overflow-hidden">
                 <slot
                     :dataset-id="datasetId"
                     :dataset-url="datasetUrl"

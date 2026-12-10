@@ -243,19 +243,26 @@ describe("build user interface", () => {
         expect(wrapper.vm.errorMessage).toBe("Failed to save: fail");
     });
 
-    test("an error takes its place above the layout, which keeps the rest of the screen", async () => {
-        const incoming = { visualization_config: { dataset_id: "MY_DATASET_ID" }, visualization_plugin: {} };
+    test("an error overlays the visualization, leaving the layout and the panel in place", async () => {
+        const incoming = {
+            visualization_config: { dataset_id: "MY_DATASET_ID" },
+            visualization_plugin: { settings: [{ name: "color", type: "text" }] },
+        };
         const wrapper = mountTarget({ incoming });
         await flushPromises();
         vi.spyOn(visualizations, "visualizationsSave").mockRejectedValueOnce(new Error("fail"));
         await wrapper.vm["save"]({});
         await wrapper.vm.$nextTick();
-        const column = wrapper.find(".n-alert").element.closest(".flex-col");
-        expect(column.classList.contains("h-screen")).toBe(true);
-        const layout = wrapper.find(".grid");
-        expect(layout.element.parentElement).toBe(column);
-        expect(layout.classes()).toEqual(expect.arrayContaining(["flex-1", "min-h-0"]));
-        expect(layout.classes()).not.toContain("h-screen");
+        const root = wrapper.find(".h-screen");
+        const overlay = wrapper.find(".n-alert").element.closest(".absolute");
+        expect(root.classes()).toContain("relative");
+        expect(overlay.parentElement).toBe(root.element);
+        expect([...overlay.classList]).toEqual(
+            expect.arrayContaining(["absolute", "top-0", "left-0", "right-[20rem]"]),
+        );
+        expect(wrapper.find(".grid").classes()).toEqual(expect.arrayContaining(["flex-1", "min-h-0"]));
+        await wrapper.find(".n-alert .n-base-close").trigger("click");
+        expect(wrapper.vm.errorMessage).toBe("");
     });
 
     test("onToggle switches currentCollapse state", async () => {

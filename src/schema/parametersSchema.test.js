@@ -225,3 +225,66 @@ describe("parametersSchema", () => {
         );
     });
 });
+
+describe("parametersSchema and validateValues on the same configurations", () => {
+    const inputs = [
+        ...settings,
+        {
+            name: "toggle",
+            type: "conditional",
+            test_param: { name: "on", type: "boolean", value: "false" },
+            cases: [
+                { value: "true", inputs: [{ name: "size", type: "float" }] },
+                { value: "false", inputs: [] },
+            ],
+        },
+        {
+            name: "level",
+            type: "conditional",
+            test_param: {
+                name: "n",
+                type: "select",
+                value: "1",
+                data: [
+                    { label: "One", value: "1" },
+                    { label: "Two", value: "2" },
+                ],
+            },
+            cases: [
+                { value: "1", inputs: [] },
+                { value: "2", inputs: [{ name: "detail", type: "text" }] },
+            ],
+        },
+    ];
+    const check = new Ajv2020({ strict: false }).compile(parametersSchema({ name: "verdicts", settings: inputs }));
+
+    test.each([
+        ["nothing set", {}, true, true],
+        ["an unset level", null, false, true],
+        ["an unset integer", { count: null }, false, true],
+        ["an unset text", { title: null }, false, true],
+        ["an unset conditional", { mode: null }, false, true],
+        ["an unset test value", { mode: { kind: null } }, false, true],
+        ["an unset case input", { mode: { kind: "advanced", depth: null } }, false, true],
+        ["an integer in range", { count: 5 }, true, true],
+        ["an integer as text", { count: "5" }, false, false],
+        ["an integer below its minimum", { count: 0 }, false, false],
+        ["a fraction for an integer", { count: 2.5 }, false, false],
+        ["a case input in range", { mode: { kind: "advanced", depth: 1 } }, true, true],
+        ["a case input below its minimum", { mode: { kind: "advanced", depth: -1 } }, false, false],
+        ["a test value in a list", { mode: { kind: ["advanced"] } }, false, false],
+        ["a conditional given as its test value", { mode: "advanced" }, false, false],
+        ["an undeclared case", { mode: { kind: "other" } }, false, false],
+        ["a boolean case label as text", { toggle: { on: "true", size: 2 } }, true, true],
+        ["a boolean case label as a boolean", { toggle: { on: true, size: 2 } }, false, true],
+        ["the other boolean case as a boolean", { toggle: { on: false } }, false, true],
+        ["a number for a boolean case label", { toggle: { on: 1 } }, false, false],
+        ["the default numeric case", { level: {} }, true, true],
+        ["a numeric case label as text", { level: { n: "2", detail: "x" } }, true, true],
+        ["a numeric case label as a number", { level: { n: 2, detail: "x" } }, false, true],
+        ["an undeclared numeric case", { level: { n: "3" } }, false, false],
+    ])("%s", (_, values, schemaAccepts, validatorAccepts) => {
+        expect(check({ settings: values })).toBe(schemaAccepts);
+        expect(validateValues(inputs, values).length === 0).toBe(validatorAccepts);
+    });
+});

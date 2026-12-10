@@ -61,17 +61,58 @@ describe("parametersSchema", () => {
 
     test("describes each input with its type, label, help, bounds and default", () => {
         const { title, count, flag, column } = schema.properties.settings.properties;
-        expect(title).toMatchObject({ type: ["string", "null"], gx_type: "gx_text", title: "Title", default: "Chart" });
-        expect(title.description).toBe("Shown above the chart.");
-        expect(count).toMatchObject({ type: ["integer", "null"], minimum: 1, maximum: 10, default: 3 });
-        expect(schema.properties.settings.properties.mode.oneOf[1].properties.depth).toEqual({
-            type: ["integer", "null"],
-            minimum: 0,
-            gx_type: "gx_integer",
+        expect(title).toEqual({
+            type: ["string", "null"],
+            gx_type: "gx_text",
+            title: "Title",
+            description: "Shown above the chart.",
+            default: "Chart",
         });
-        expect(flag).toMatchObject({ type: ["boolean", "null"], default: false });
-        expect(column).toMatchObject({ pattern: "^(auto|\\d+)$", default: "auto" });
-        expect(column.description).toMatch(/^The values\. Zero-based column index/);
+        expect(count).toEqual({
+            gx_type: "gx_integer",
+            default: 3,
+            anyOf: [{ type: "integer", minimum: 1, maximum: 10 }, { type: "null" }],
+        });
+        expect(schema.properties.settings.properties.mode.oneOf[1].properties.depth).toEqual({
+            gx_type: "gx_integer",
+            anyOf: [{ type: "integer", minimum: 0 }, { type: "null" }],
+        });
+        expect(flag).toEqual({ type: ["boolean", "null"], gx_type: "gx_boolean", default: false });
+        expect(column).toMatchObject({ default: "auto", description: "The values." });
+        expect(column.anyOf[0]).toMatchObject({ type: "string", pattern: "^(auto|\\d+)$" });
+        expect(column.anyOf[0].description).toMatch(/^Zero-based column index/);
+    });
+
+    test("keeps every annotation a plugin declares, on the node it describes", () => {
+        const described = parametersSchema({
+            name: "annotated",
+            html: "Annotated",
+            settings: [
+                { name: "a", type: "data", label: "A", help: "Help for a.", extension: "bed", value: undefined },
+                { name: "b", type: "data_table", tables: ["fasta_indexes"], label: "B" },
+                { name: "c", type: "data_json", url: "entries.json", help: "Help for c." },
+                { name: "d", type: "data_column", is_text: "true", is_auto: "false" },
+                { name: "e", type: "float", value: "0.5", label: "E" },
+            ],
+        });
+        const { a, b, c, d, e } = described.properties.settings.properties;
+        expect(described.title).toBe("Annotated");
+        expect(a).toMatchObject({
+            gx_type: "gx_data",
+            gx_extensions: ["bed"],
+            gx_source: { kind: "history_dataset" },
+            title: "A",
+            description: "Help for a.",
+        });
+        expect(b).toMatchObject({
+            gx_type: "gx_data_table",
+            gx_source: { kind: "data_table", tables: ["fasta_indexes"] },
+        });
+        expect(c).toMatchObject({ gx_type: "gx_data_json", gx_source: { kind: "data_json", url: "entries.json" } });
+        expect(d).toMatchObject({ gx_source: { kind: "dataset_column", is_text: true, is_auto: false } });
+        expect(d).not.toHaveProperty("default");
+        expect(e).toMatchObject({ gx_type: "gx_float", title: "E", default: 0.5 });
+        expect(JSON.stringify(described)).not.toMatch(/\$ref|\$defs/);
     });
 
     test("names a textarea as tools do, a text parameter with an area", () => {
@@ -90,12 +131,16 @@ describe("parametersSchema", () => {
         expect(own).toMatchObject({ title: "Mode", description: "The mode." });
     });
 
-    test("lists declared choices as oneOf with titles", () => {
-        expect(schema.properties.settings.properties.shape.oneOf).toEqual([
-            { const: "circle", title: "Circle" },
-            { const: "square", title: "Square" },
-            { type: "null" },
-        ]);
+    test("lists declared choices with their labels as titles", () => {
+        expect(schema.properties.settings.properties.shape).toEqual({
+            gx_type: "gx_select",
+            default: "circle",
+            anyOf: [
+                { type: "string", const: "circle", title: "Circle" },
+                { type: "string", const: "square", title: "Square" },
+                { type: "null" },
+            ],
+        });
     });
 
     test("names where runtime choices come from", () => {
@@ -109,9 +154,10 @@ describe("parametersSchema", () => {
         const { mode } = schema.properties.settings.properties;
         expect(mode).toMatchObject({ gx_type: "gx_conditional", title: "Kind", description: "How much to configure." });
         expect(mode.oneOf.map((branch) => branch.properties.kind)).toEqual([
-            { const: "simple", title: "Simple" },
-            { const: "advanced", title: "Advanced" },
+            { type: "string", const: "simple", title: "Simple" },
+            { type: "string", const: "advanced", title: "Advanced" },
         ]);
+        expect(mode.oneOf.map((branch) => branch.additionalProperties)).toEqual([false, false]);
         expect(mode.oneOf.map((branch) => branch.required)).toEqual([undefined, ["kind"]]);
         expect(mode.default).toEqual({ kind: "simple" });
         expect(valid({ settings: { mode: { kind: "advanced", depth: 2 } } })).toBe(true);

@@ -27,7 +27,13 @@ const inputs = [
     },
 ];
 
-const codes = (values) => validateValues(inputs, values).map((issue) => [issue.code, issue.path]);
+const codes = (values, declared = inputs) => validateValues(declared, values).map((issue) => [issue.code, issue.path]);
+
+const plain = (values, declared = inputs) =>
+    validateValues(declared, values).map(({ message, ...issue }) => {
+        expect(typeof message).toBe("string");
+        return issue;
+    });
 
 describe("a config within the declared input contract", () => {
     test("a config in the stored form, using only declared values, has no issues", () => {
@@ -49,92 +55,84 @@ describe("a config within the declared input contract", () => {
 
     test("a value left out or null is not a departure", () => {
         expect(validateValues(inputs, { count: null, title: undefined })).toEqual([]);
-        expect(validateValues(inputs, { dataset: null, mode: undefined })).toEqual([]);
+        expect(validateValues(inputs, { dataset: null, shape: null, mode: undefined })).toEqual([]);
     });
 
     test("a level left out is not a departure, whatever it declares", () => {
         expect(validateValues(inputs, undefined)).toEqual([]);
-    });
-
-    test("a null level or conditional is not an object", () => {
-        expect(validateValues(inputs, null)).toEqual([expect.objectContaining({ code: "not_object", path: "" })]);
-        expect(validateValues([], null)).toEqual([{ code: "not_object", path: "", declared: [] }]);
-        expect(codes({ mode: null })).toEqual([["not_object", "mode"]]);
+        expect(validateValues(undefined, undefined)).toEqual([]);
     });
 });
 
 describe("departures from the contract, each with a code and the path it is at", () => {
-    test("a level that is not an object", () => {
-        expect(validateValues(inputs, ["x"])).toEqual([
-            expect.objectContaining({ code: "not_object", path: "", declared: expect.arrayContaining(["count"]) }),
-        ]);
+    test("a level or conditional that is not an object", () => {
+        for (const values of [null, "x", 0, false, [], [{ id: "d1" }]]) {
+            expect(plain(values)).toEqual([{ code: "wrong_shape", path: "", expected: "object" }]);
+            expect(plain(values, [])).toEqual([{ code: "wrong_shape", path: "", expected: "object" }]);
+        }
+        for (const mode of [null, "advanced", ["advanced"]]) {
+            expect(plain({ mode })).toEqual([{ code: "wrong_shape", path: "mode", expected: "object" }]);
+        }
     });
 
     test("an undeclared name, including one placed beside its conditional instead of inside it", () => {
-        expect(codes({ extra: 1, depth: 2 })).toEqual([
-            ["undeclared", "depth"],
-            ["undeclared", "extra"],
+        expect(plain({ extra: 1, depth: 2 })).toEqual([
+            { code: "undeclared", path: "extra" },
+            { code: "undeclared", path: "depth" },
         ]);
     });
 
     test("any name at a level that declares nothing, as for tracks a plugin does not declare", () => {
-        expect(validateValues([], { selection: "chain A", id: "d1" })).toEqual([
-            { code: "undeclared", path: "id", name: "id", declared: [] },
-            { code: "undeclared", path: "selection", name: "selection", declared: [] },
+        expect(codes({ selection: "chain A", id: "d1" }, [])).toEqual([
+            ["undeclared", "selection"],
+            ["undeclared", "id"],
         ]);
-        expect(validateValues(undefined, { model: 3 })).toEqual([
-            { code: "undeclared", path: "model", name: "model", declared: [] },
-        ]);
+        expect(codes({ model: 3 }, undefined)).toEqual([["undeclared", "model"]]);
         expect(validateValues([], {})).toEqual([]);
-        expect(validateValues(undefined, undefined)).toEqual([]);
     });
 
-    test("a level that declares nothing and is not an object", () => {
-        for (const values of ["x", 0, 5, false, true, [], [{ id: "d1" }]]) {
-            expect(validateValues([], values)).toEqual([{ code: "not_object", path: "", declared: [] }]);
-        }
-        expect(validateValues(undefined, "x")).toEqual([{ code: "not_object", path: "", declared: [] }]);
-    });
-
-    test("a value of the wrong shape, against the schema the type publishes", () => {
-        const [issue] = validateValues(inputs, { count: "5" });
-        expect(issue).toMatchObject({ code: "wrong_shape", path: "count", name: "count" });
-        expect(issue.stores).toMatchObject({ type: "integer" });
+    test("a value of the wrong shape, with the type expected where one is", () => {
+        expect(plain({ count: "5" })).toEqual([{ code: "wrong_shape", path: "count", expected: "number" }]);
+        expect(plain({ count: 2.5 })).toEqual([{ code: "wrong_shape", path: "count", expected: "int" }]);
+        expect(plain({ dataset: "d1" })).toEqual([{ code: "wrong_shape", path: "dataset", expected: "object" }]);
         expect(codes({ column: "Height" })).toEqual([["wrong_shape", "column"]]);
-        expect(codes({ dataset: "d1" })).toEqual([["wrong_shape", "dataset"]]);
+    });
+
+    test("a field inside a stored entry, at its own path", () => {
+        expect(codes({ dataset: { id: "" } })).toEqual([["wrong_shape", "dataset.id"]]);
+        expect(plain({ dataset: { name: "reads" } })).toEqual([
+            { code: "wrong_shape", path: "dataset.id", expected: "string" },
+        ]);
     });
 
     // Stricter than the form on load: it offers only declared values, but shows a stored one it
     // does not declare unchanged. The contract is the declaration, not what survives the form.
-    test("a select value the plugin does not declare", () => {
-        expect(validateValues(inputs, { shape: "triangle" })).toEqual([
-            { code: "not_offered", path: "shape", name: "shape", offered: ["circle", "square"] },
-        ]);
+    test("a select value the plugin does not declare, whatever its type", () => {
+        for (const shape of ["triangle", 5, true]) {
+            expect(plain({ shape })).toEqual([{ code: "not_offered", path: "shape", offered: ["circle", "square"] }]);
+        }
     });
 
     // Likewise: the form clamps a number a user types, but keeps a stored one outside the bounds.
-    test("a number outside the declared bounds", () => {
-        expect(codes({ count: 0, ratio: -1 })).toEqual([
-            ["out_of_bounds", "count"],
-            ["out_of_bounds", "ratio"],
+    test("a number outside the declared bounds, with the bound it crosses", () => {
+        expect(plain({ count: 0, ratio: -1 })).toEqual([
+            { code: "out_of_bounds", path: "count", min: 1 },
+            { code: "out_of_bounds", path: "ratio", min: 0 },
         ]);
+        expect(plain({ count: 11 })).toEqual([{ code: "out_of_bounds", path: "count", max: 10 }]);
         expect(codes({ count: 10 })).toEqual([]);
     });
 
-    test("a conditional whose test value selects no case", () => {
-        expect(validateValues(inputs, { mode: { kind: "expert" } })).toEqual([
-            { code: "no_case", path: "mode.kind", test: "kind", cases: ["simple", "advanced"] },
+    test("a conditional whose test value selects no case, with the cases it can select", () => {
+        expect(plain({ mode: { kind: "expert" } })).toEqual([
+            { code: "no_case", path: "mode.kind", cases: ["simple", "advanced"] },
         ]);
     });
 
     test("the test parameter is declared in its conditional's object, whichever case it selects", () => {
         expect(validateValues(inputs, { mode: { kind: "simple" } })).toEqual([]);
-        expect(validateValues(inputs, { mode: { kind: "simple", other: 1 } })).toEqual([
-            { code: "undeclared", path: "mode.other", name: "other", declared: ["kind"] },
-        ]);
-        expect(validateValues(inputs, { mode: { kind: "advanced", other: 1 } })).toEqual([
-            { code: "undeclared", path: "mode.other", name: "other", declared: ["depth", "kind"] },
-        ]);
+        expect(codes({ mode: { kind: "simple", other: 1 } })).toEqual([["undeclared", "mode.other"]]);
+        expect(codes({ mode: { kind: "advanced", other: 1 } })).toEqual([["undeclared", "mode.other"]]);
     });
 
     test("inside the selected case, its own inputs and nothing else", () => {
@@ -142,32 +140,17 @@ describe("departures from the contract, each with a code and the path it is at",
         expect(codes({ mode: { kind: "simple", depth: 1 } })).toEqual([["undeclared", "mode.depth"]]);
     });
 
-    test("the test parameter's default selects the case when the config omits it", () => {
+    test("a test value left out selects the default case, a supplied one has to name a case", () => {
+        const mode = inputs.find((input) => input.name === "mode");
         expect(codes({ mode: {} })).toEqual([]);
-    });
-
-    test("a conditional that is not an object, before any case is selected", () => {
-        const mode = inputs.find((input) => input.name === "mode");
-        const undefaulted = [{ ...mode, test_param: { name: "kind", type: "select" } }];
-        const issue = [{ code: "not_object", path: "mode", declared: ["kind"] }];
-        expect(validateValues(inputs, { mode: "advanced" })).toEqual(issue);
-        expect(validateValues(undefaulted, { mode: "advanced" })).toEqual(issue);
-        expect(validateValues(undefaulted, { mode: ["advanced"] })).toEqual(issue);
-    });
-
-    test("a test value left out falls back to the default, a supplied one has to name a case", () => {
-        const mode = inputs.find((input) => input.name === "mode");
-        const check = (values, declared = inputs) =>
-            validateValues(declared, { mode: values }).map((issue) => [issue.code, issue.path]);
-        expect(check({})).toEqual([]);
-        expect(check({ depth: 1 })).toEqual([["undeclared", "mode.depth"]]);
-        expect(check({ kind: "advanced", depth: 1 })).toEqual([]);
+        expect(codes({ mode: { depth: 1 } })).toEqual([["undeclared", "mode.depth"]]);
+        expect(codes({ mode: { kind: "advanced", depth: 1 } })).toEqual([]);
         for (const kind of ["expert", null, ["advanced"], { advanced: true }, true, 1]) {
-            expect(check({ kind, depth: 1 })).toEqual([["no_case", "mode.kind"]]);
+            expect(codes({ mode: { kind, depth: 1 } })).toEqual([["no_case", "mode.kind"]]);
         }
         const undefaulted = [{ ...mode, test_param: { name: "kind", type: "select" } }];
-        expect(check({}, undefaulted)).toEqual([["no_case", "mode.kind"]]);
-        expect(check({ kind: "advanced" }, undefaulted)).toEqual([]);
+        expect(codes({ mode: {} }, undefaulted)).toEqual([["no_case", "mode.kind"]]);
+        expect(codes({ mode: { kind: "advanced" } }, undefaulted)).toEqual([]);
     });
 
     test("a boolean test parameter selects its case by its label as a string, as the form stores it", () => {
@@ -182,22 +165,70 @@ describe("departures from the contract, each with a code and the path it is at",
                 ],
             },
         ];
-        const check = (values) => validateValues(toggle, { mode: values }).map((issue) => [issue.code, issue.path]);
-        expect(check({ on: "true", depth: 1 })).toEqual([]);
-        expect(check({ on: "false" })).toEqual([]);
-        expect(check({ on: true, depth: 1 })).toEqual([["no_case", "mode.on"]]);
-        expect(check({ on: false })).toEqual([["no_case", "mode.on"]]);
-        expect(check({ on: ["true"], depth: 1 })).toEqual([["no_case", "mode.on"]]);
-        expect(check({ on: "maybe" })).toEqual([["no_case", "mode.on"]]);
+        expect(codes({ mode: { on: "true", depth: 1 } }, toggle)).toEqual([]);
+        expect(codes({ mode: { on: "false" } }, toggle)).toEqual([]);
+        for (const on of [true, false, ["true"], "maybe"]) {
+            expect(codes({ mode: { on } }, toggle)).toEqual([["no_case", "mode.on"]]);
+        }
     });
 
-    test("issues list undeclared names alphabetically, then declared inputs in declaration order", () => {
+    test("a nested conditional is checked inside the case that holds it", () => {
+        const nested = [
+            {
+                name: "outer",
+                type: "conditional",
+                test_param: { name: "use", type: "select", value: "no" },
+                cases: [
+                    { value: "no", inputs: [] },
+                    {
+                        value: "yes",
+                        inputs: [
+                            {
+                                name: "inner",
+                                type: "conditional",
+                                test_param: { name: "kind", type: "select", value: "a" },
+                                cases: [
+                                    { value: "a", inputs: [] },
+                                    { value: "b", inputs: [{ name: "size", type: "integer", min: "1" }] },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+        ];
+        expect(codes({ outer: { use: "yes", inner: { kind: "b", size: 2 } } }, nested)).toEqual([]);
+        expect(codes({ outer: { use: "yes", inner: {} } }, nested)).toEqual([]);
+        expect(codes({ outer: { use: "yes", inner: { kind: "b", size: 0 } } }, nested)).toEqual([
+            ["out_of_bounds", "outer.inner.size"],
+        ]);
+        expect(codes({ outer: { use: "yes", inner: { kind: "c" } } }, nested)).toEqual([
+            ["no_case", "outer.inner.kind"],
+        ]);
+        expect(codes({ outer: { use: "no", inner: { kind: "a" } } }, nested)).toEqual([["undeclared", "outer.inner"]]);
+    });
+
+    test("issues list declared inputs in declaration order, then undeclared names as the values hold them", () => {
         expect(codes({ zeta: 1, alpha: 1, title: 5, count: "5", mode: { kind: "advanced", depth: -1 } })).toEqual([
-            ["undeclared", "alpha"],
-            ["undeclared", "zeta"],
             ["wrong_shape", "title"],
             ["wrong_shape", "count"],
             ["out_of_bounds", "mode.depth"],
+            ["undeclared", "zeta"],
+            ["undeclared", "alpha"],
         ]);
+    });
+});
+
+describe("declarations the contract cannot be built from", () => {
+    test("throw rather than report issues", () => {
+        expect(() => validateValues([{ name: "x", type: "setting_type" }], {})).toThrow(
+            "Unknown input type 'setting_type'.",
+        );
+        expect(() => validateValues([{ name: "m", type: "conditional", cases: [] }], {})).toThrow(
+            "Conditional 'm' has no test parameter.",
+        );
+        expect(() =>
+            validateValues([{ name: "m", type: "conditional", test_param: { name: "k" }, cases: [] }], {}),
+        ).toThrow("Conditional 'm' has no cases.");
     });
 });

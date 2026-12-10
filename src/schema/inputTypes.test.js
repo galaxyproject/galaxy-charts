@@ -164,9 +164,9 @@ describe("declared values", () => {
     test("bounds mean the same to the schema and the validator", () => {
         const input = { name: "n", type: "integer", min: " 3 ", max: "" };
         const schema = parametersSchema({ name: "p", settings: [input] }).properties.settings.properties.n;
-        expect(schema.minimum).toBe(3);
-        expect(schema).not.toHaveProperty("maximum");
-        expect(validateValues([input], { n: 2 })[0]).toMatchObject({ code: "out_of_bounds", min: 3, max: undefined });
+        expect(schema.anyOf[0].minimum).toBe(3);
+        expect(schema.anyOf[0]).not.toHaveProperty("maximum");
+        expect(validateValues([input], { n: 2 })[0]).toMatchObject({ code: "out_of_bounds", min: 3 });
         expect(validateValues([input], { n: 1000 })).toEqual([]);
     });
 

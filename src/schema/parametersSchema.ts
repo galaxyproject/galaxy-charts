@@ -1,33 +1,23 @@
-/** One JSON Schema for the settings and tracks a plugin accepts, built like Galaxy's tool
- * `parameter_request_schema`: an object per level, `gx_type` naming each input's type, `gx_extensions`
- * the datatypes a dataset input accepts, and a conditional as a `oneOf` keyed by its test parameter. */
+/** The configuration contract of a plugin as one Zod model, the single source of both its JSON Schema
+ * and its validation. Built like Galaxy's tool `parameter_request_schema`: an object per level,
+ * `gx_type` naming each input's type, `gx_extensions` the datatypes a dataset input accepts, and a
+ * conditional as a `oneOf` keyed by its test parameter. */
 import { z } from "zod";
 import type { InputCaseType, InputElementType, PluginType } from "../types";
 import { selectCase } from "../utilities/parsePlugin";
 import { toBoolean } from "../utilities/toBoolean";
 import { declaredDefault, declaredNumber, INPUT_TYPES } from "./inputTypes";
 
-type SchemaType = Record<string, unknown>;
+type MetaType = Record<string, unknown>;
 
-const BOUND_KEYWORDS: Record<string, string> = { min: "minimum", max: "maximum" };
-
-function declared(input: InputElementType, key: string): unknown {
-    return input[key as keyof InputElementType];
-}
-
-function choices(data: InputElementType["data"]): Array<SchemaType> {
-    return (data || []).map((option) => ({ const: option.value, title: option.label }));
-}
-
-/** A plugin's label and help, with help placed before what the type itself says it stores. */
-function labelled(schema: SchemaType, input: InputElementType): SchemaType {
-    if (input.label) {
-        schema.title = input.label;
+function described(meta: MetaType, label?: string, help?: string): MetaType {
+    if (label) {
+        meta.title = label;
     }
-    if (input.help) {
-        schema.description = [input.help, schema.description].filter(Boolean).join(" ");
+    if (help) {
+        meta.description = help;
     }
-    return schema;
+    return meta;
 }
 
 /** A comma-separated extension list as an array. */
@@ -38,9 +28,106 @@ function extensions(value: unknown): Array<string> {
         .filter(Boolean);
 }
 
-/** Drops the bounds zod adds to every integer, which state the safe range rather than a limit. */
-function storesSchema(stores: z.ZodType): SchemaType {
-    const { $schema: _, ...schema } = z.toJSONSchema(stores, {
+/** One input other than a conditional: what its type stores within its declared bounds or choices,
+ * or null, which the form writes for an input left unset. */
+function inputModel(input: InputElementType): z.ZodType {
+    const spec = INPUT_TYPES[input.type];
+    if (!spec || spec.nests) {
+        throw new Error(`Unknown input type '${input.type}'.`);
+    }
+    // A textarea is a tool text parameter with `area`, as tools name it.
+    const meta: MetaType =
+        input.type === "textarea" ? { gx_type: "gx_text", gx_area: true } : { gx_type: `gx_${input.type}` };
+    let stores = spec.stores;
+    for (const bound of spec.bounds || []) {
+        const value = declaredNumber(input[bound as keyof InputElementType]);
+        if (value !== undefined) {
+            stores = bound === "min" ? (stores as z.ZodNumber).min(value) : (stores as z.ZodNumber).max(value);
+        }
+    }
+    let model: z.ZodType = stores.nullable();
+    const options = spec.options;
+    if (options?.kind === "declared") {
+        const offered = input.data || [];
+        if (offered.length) {
+            model = z.union([
+                ...offered.map((option) => z.literal(option.value).meta({ title: option.label })),
+                z.null(),
+            ]);
+        }
+    } else if (options) {
+        const source: MetaType = { kind: options.kind };
+        for (const key of [options.from, ...(options.filters || [])]) {
+            const value = key ? input[key as keyof InputElementType] : undefined;
+            if (key === "extension" && value) {
+                meta.gx_extensions = extensions(value);
+            } else if (key && value !== undefined && value !== null) {
+                source[key] = key.startsWith("is_") ? toBoolean(value as string) : value;
+            }
+        }
+        meta.gx_source = source;
+    }
+    const fallback = declaredDefault(input);
+    if (fallback !== undefined && typeof fallback !== "object") {
+        meta.default = fallback;
+    }
+    return model.optional().meta(described(meta, input.label, input.help));
+}
+
+/** One branch per case, each fixing the test parameter's value and adding the case's inputs. The
+ * branch of the case the declared value selects also accepts the test parameter left out. */
+function conditionalModel(input: InputElementType): z.ZodType {
+    const test = input.test_param;
+    if (!test?.name) {
+        throw new Error(`Conditional '${input.name}' has no test parameter.`);
+    }
+    // selectCase takes the first case with a value, so a repeated value adds no branch.
+    const cases = (input.cases || []).filter(
+        (inputCase, index, all) => all.findIndex((other) => other.value === inputCase.value) === index,
+    );
+    if (!cases.length) {
+        throw new Error(`Conditional '${input.name}' has no cases.`);
+    }
+    const titles = new Map((test.data || []).map((option) => [option.value, option.label]));
+    const absent = selectCase(input);
+    const branches = cases.map((inputCase: InputCaseType) => {
+        const title = titles.get(inputCase.value);
+        const tag = z.literal(inputCase.value).meta(title ? { title } : {});
+        const inputs = (inputCase.inputs || []).filter((caseInput) => caseInput.name !== test.name);
+        return z.strictObject({ [test.name]: inputCase === absent ? tag.optional() : tag, ...levelShape(inputs) });
+    });
+    const meta: MetaType = { gx_type: "gx_conditional" };
+    if (test.value !== undefined) {
+        meta.default = { [test.name]: test.value };
+    }
+    const model = z.discriminatedUnion(test.name, branches as [z.ZodObject, ...Array<z.ZodObject>]);
+    return model.optional().meta(described(meta, input.label || test.label, input.help || test.help));
+}
+
+function levelShape(inputs: Array<InputElementType>): Record<string, z.ZodType> {
+    return Object.fromEntries(
+        inputs.map((input) => [input.name, input.type === "conditional" ? conditionalModel(input) : inputModel(input)]),
+    );
+}
+
+/** The model of one level of values, such as the settings or one track. */
+export function levelModel(inputs: Array<InputElementType> = []): z.ZodObject {
+    return z.strictObject(levelShape(inputs));
+}
+
+/** The schema of `{settings, tracks}` for one plugin. A value left out takes its default. */
+export function parametersSchema(plugin: PluginType): Record<string, unknown> {
+    const shape: Record<string, z.ZodType> = {};
+    if (plugin.settings?.length) {
+        shape.settings = levelModel(plugin.settings).optional();
+    }
+    if (plugin.tracks?.length) {
+        shape.tracks = z.array(levelModel(plugin.tracks)).optional();
+    }
+    const model = z.strictObject(shape).meta({ title: plugin.html || plugin.name });
+    return z.toJSONSchema(model, {
+        io: "input",
+        // Drops the bounds zod adds to every integer, which state the safe range rather than a limit.
         override: ({ jsonSchema }) => {
             for (const key of ["minimum", "maximum"] as const) {
                 if (Math.abs(Number(jsonSchema[key])) === Number.MAX_SAFE_INTEGER) {
@@ -48,117 +135,5 @@ function storesSchema(stores: z.ZodType): SchemaType {
                 }
             }
         },
-    }) as SchemaType;
-    return schema;
-}
-
-function inputSchema(input: InputElementType): SchemaType {
-    if (input.type === "conditional") {
-        return conditionalSchema(input);
-    }
-    const spec = INPUT_TYPES[input.type];
-    if (!spec) {
-        throw new Error(`Unknown input type '${input.type}'.`);
-    }
-    // A textarea is a tool text parameter with `area`, as tools name it.
-    const schema: SchemaType =
-        input.type === "textarea"
-            ? { ...storesSchema(spec.stores), gx_type: "gx_text", gx_area: true }
-            : { ...storesSchema(spec.stores), gx_type: `gx_${input.type}` };
-    schema.type = [schema.type, "null"];
-    for (const bound of spec.bounds || []) {
-        const value = declaredNumber(declared(input, bound));
-        if (value !== undefined) {
-            schema[BOUND_KEYWORDS[bound]] = value;
-        }
-    }
-    const options = spec.options;
-    if (options?.kind === "declared") {
-        const offered = choices(input.data);
-        if (offered.length) {
-            schema.oneOf = [...offered, { type: "null" }];
-        }
-    } else if (options) {
-        const source: SchemaType = { kind: options.kind };
-        for (const key of [options.from, ...(options.filters || [])]) {
-            const value = key ? declared(input, key) : undefined;
-            if (key === "extension" && value) {
-                schema.gx_extensions = extensions(value);
-            } else if (key && value !== undefined && value !== null) {
-                source[key] = key.startsWith("is_") ? toBoolean(value as string) : value;
-            }
-        }
-        schema.gx_source = source;
-    }
-    const fallback = declaredDefault(input);
-    if (fallback !== undefined && typeof fallback !== "object") {
-        schema.default = fallback;
-    }
-    return labelled(schema, input);
-}
-
-/** One branch per case, each fixing the test parameter's value and adding the case's inputs. The
- * branch of the case the declared value selects also accepts the test parameter left out, so its
- * inputs are listed once. The test parameter owns its name in every branch, and only that branch
- * leaves it optional, so the branches never overlap. */
-function conditionalSchema(input: InputElementType): SchemaType {
-    const test = input.test_param;
-    if (!test?.name) {
-        throw new Error(`Conditional '${input.name}' has no test parameter.`);
-    }
-    const titles = new Map(choices(test.data).map((choice) => [choice.const, choice.title]));
-    const caseInputs = (inputCase?: InputCaseType) =>
-        (inputCase?.inputs || []).filter((caseInput) => caseInput.name !== test.name);
-    // selectCase takes the first case with a value, so a repeated value adds no branch.
-    const cases = (input.cases || []).filter(
-        (inputCase, index, all) => all.findIndex((other) => other.value === inputCase.value) === index,
-    );
-    const absent = selectCase(input);
-    const branches = cases.map((inputCase) => {
-        const branch = objectSchema(caseInputs(inputCase));
-        const testSchema: SchemaType = { const: inputCase.value };
-        if (titles.has(inputCase.value)) {
-            testSchema.title = titles.get(inputCase.value);
-        }
-        branch.properties = { [test.name]: testSchema, ...(branch.properties as SchemaType) };
-        if (inputCase !== absent) {
-            branch.required = [test.name];
-        }
-        return branch;
-    });
-    const schema: SchemaType = {
-        type: "object",
-        gx_type: "gx_conditional",
-        oneOf: branches,
-    };
-    if (test.value !== undefined) {
-        schema.default = { [test.name]: test.value };
-    }
-    return labelled(schema, { ...input, label: input.label || test.label, help: input.help || test.help });
-}
-
-function objectSchema(inputs: Array<InputElementType>): SchemaType {
-    return {
-        type: "object",
-        properties: Object.fromEntries(inputs.map((input) => [input.name, inputSchema(input)])),
-        additionalProperties: false,
-    };
-}
-
-/** The schema of `{settings, tracks}` for one plugin. A value left out takes its default. */
-export function parametersSchema(plugin: PluginType): SchemaType {
-    const properties: SchemaType = {};
-    if (plugin.settings?.length) {
-        properties.settings = objectSchema(plugin.settings);
-    }
-    if (plugin.tracks?.length) {
-        properties.tracks = { type: "array", items: objectSchema(plugin.tracks) };
-    }
-    return {
-        $schema: "https://json-schema.org/draft/2020-12/schema",
-        title: plugin.html || plugin.name,
-        type: "object",
-        properties,
-        additionalProperties: false,
-    };
+    }) as Record<string, unknown>;
 }

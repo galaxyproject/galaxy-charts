@@ -12,10 +12,8 @@ const props = withDefaults(
         size?: "small" | "medium" | "large";
         title: string;
         type?: "error" | "info" | "primary" | "warning";
-        visible?: boolean;
     }>(),
     {
-        cls: "",
         circle: false,
         disabled: false,
         secondary: false,

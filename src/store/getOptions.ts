@@ -1,12 +1,11 @@
-import { historiesGetContents } from "@/api/histories";
+import { historiesGetContents, HISTORY_LIMIT } from "@/api/histories";
 import { optionsFor } from "@/schema/inputOptions";
 import type { OptionInputType } from "@/schema/inputOptions";
 import { INPUT_TYPES } from "@/schema/inputTypes";
 import type { InputOptionType, ClientType } from "@/types";
 import { getCache } from "./getCache";
 
-/** Page size for history dataset options. */
-export const HISTORY_LIMIT = 100;
+export { HISTORY_LIMIT };
 
 export interface OptionContextType {
     /** Reaches Galaxy. */
@@ -67,13 +66,7 @@ export async function getOptions(input: OptionInputType, context: OptionContextT
             if (typeof historyId !== "string" || !historyId) {
                 throw new Error(`Dataset ${context.datasetId} reports no history to list datasets from.`);
             }
-            const contents = await historiesGetContents(
-                client,
-                historyId,
-                context.query,
-                input.extension,
-                HISTORY_LIMIT,
-            );
+            const contents = await historiesGetContents(client, historyId, context.query, input.extension);
             return optionsFor(input, contents);
         }
     }

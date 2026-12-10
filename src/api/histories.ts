@@ -1,13 +1,14 @@
 import type { ClientType } from "@/types";
 
-const LIMIT = 100;
+/** Page size for history dataset options. */
+export const HISTORY_LIMIT = 100;
 
 export function historiesGetContents(
     client: ClientType,
     historyId: string,
     query: string = "",
     extension: string = "",
-    limit: number = LIMIT,
+    limit: number = HISTORY_LIMIT,
 ) {
     const baseFilter = `q=deleted&qv=false&q=history_content_type&qv=dataset&q=visible&qv=true&`;
     const extensionFilter = extension ? `q=extension-in&qv=${encodeURIComponent(extension)}&` : "";

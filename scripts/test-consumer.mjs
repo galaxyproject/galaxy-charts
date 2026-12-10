@@ -71,14 +71,21 @@ const client: ClientType = { api: async () => [], url: async () => [] };
 const context: OptionContextType = { client };
 const values: InputValuesType = parseValues(inputs, {});
 const issues: Array<ValueIssueType> = validateValues(inputs, values);
-const schema: Record<string, unknown> = parametersSchema({ name: "p", settings: inputs });
+const schema: Record<string, unknown> = parametersSchema({ name: "p", settings: inputs, tracks: null });
+const unset: InputValuesType = parseValues(null, {});
 const options: Promise<Array<InputOptionType>> = getOptions(inputs[0], context);
-export { issues, options, schema, selectCase };
+export { issues, options, schema, selectCase, unset };
 `;
 
-const RUNTIME_SMOKE = `import { createRequire } from "node:module";
+const RUNTIME_SMOKE = `import { realpathSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import { getOptions, parametersSchema, parseValues, selectCase, validateValues } from "galaxy-charts/runtime";
 
+const installed = realpathSync(fileURLToPath(import.meta.resolve("galaxy-charts/runtime")));
+if (!installed.startsWith(realpathSync(process.cwd()) + "/node_modules/galaxy-charts/")) {
+    throw new Error("galaxy-charts resolves outside the consumer project: " + installed);
+}
 const require = createRequire(import.meta.url);
 for (const name of ["vue", "zod"]) {
     let found = true;
@@ -130,7 +137,13 @@ const app = createApp(GalaxyCharts, { incoming, collapse: false });
 export { app, GalaxyApi, getOptions, optionValue, settings, transcripts, useColumnsStore };
 `;
 
-const MAIN_SMOKE = `import { GlobalRegistrator } from "@happy-dom/global-registrator";
+const MAIN_SMOKE = `import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { GlobalRegistrator } from "@happy-dom/global-registrator";
+const installed = realpathSync(fileURLToPath(import.meta.resolve("galaxy-charts/runtime")));
+if (!installed.startsWith(realpathSync(process.cwd()) + "/node_modules/galaxy-charts/")) {
+    throw new Error("galaxy-charts resolves outside the consumer project: " + installed);
+}
 GlobalRegistrator.register({ url: "http://localhost/" });
 globalThis.fetch = async () => new Response("{}", { headers: { "content-type": "application/json" } });
 const { createApp, nextTick, version } = await import("vue");

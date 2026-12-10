@@ -38,6 +38,9 @@ jobs:
       - name: Run build
         run: npm run build
 
+      - name: Test the packed package in clean consumer projects
+        run: node scripts/test-consumer.mjs
+
   docs:
     runs-on: ubuntu-latest
 

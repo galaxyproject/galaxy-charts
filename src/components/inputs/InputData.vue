@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onBeforeUnmount, ref } from "vue";
 import { getOptions, HISTORY_LIMIT } from "@/galaxy";
 import InputSelect from "@/components/inputs/InputSelect.vue";
 import type { OptionInputType } from "@/schema/inputOptions";
@@ -18,9 +18,13 @@ const props = defineProps<{
     optional?: boolean;
 }>();
 
+const SEARCH_DELAY = 300;
+
 const currentOptions = ref<Array<InputOptionType>>([]);
 const currentValue = defineModel<ValueType | null>("value");
 const loading = ref(false);
+
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
 async function loadDatasets(query?: string): Promise<void> {
     if (props.datasetId) {
@@ -41,6 +45,13 @@ async function loadDatasets(query?: string): Promise<void> {
     }
 }
 
+function onSearch(query: string): void {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadDatasets(query), SEARCH_DELAY);
+}
+
+onBeforeUnmount(() => clearTimeout(searchTimer));
+
 loadDatasets();
 </script>
 
@@ -53,7 +64,7 @@ loadDatasets();
             :optional="optional"
             placeholder="Select a dataset"
             title="Please select a dataset."
-            @search="loadDatasets" />
+            @search="onSearch" />
     </div>
     <div v-else>Selection deferred.</div>
 </template>

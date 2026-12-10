@@ -60,10 +60,31 @@ describe("InputData.vue", () => {
         await flushPromises();
         expect(wrapper.vm.currentOptions.length).toBe(2);
         mockGet.mockImplementationOnce(async () => ({ data: [] }));
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         await wrapper.findComponent(InputSelect).vm.$emit("search", "nothing");
+        await vi.advanceTimersByTimeAsync(300);
+        vi.useRealTimers();
         await flushPromises();
         expect(mockGet.mock.calls.at(-1)[0]).toContain("name-contains&qv=nothing");
         expect(wrapper.vm.currentOptions).toEqual([]);
+    });
+
+    test("searches once typing pauses, for the last term", async () => {
+        const wrapper = mountComponent();
+        await flushPromises();
+        const requests = () => mockGet.mock.calls.filter(([url]) => url.includes("name-contains"));
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const select = wrapper.findComponent(InputSelect);
+        for (const term of ["d", "da", "dat"]) {
+            await select.vm.$emit("search", term);
+            await vi.advanceTimersByTimeAsync(100);
+        }
+        expect(requests()).toHaveLength(0);
+        await vi.advanceTimersByTimeAsync(300);
+        vi.useRealTimers();
+        await flushPromises();
+        expect(requests()).toHaveLength(1);
+        expect(requests()[0][0]).toContain("name-contains&qv=dat");
     });
 
     test("shows selected dataset name", async () => {

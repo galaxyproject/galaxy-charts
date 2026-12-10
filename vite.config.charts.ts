@@ -18,13 +18,7 @@ Object.keys(env).forEach((key) => {
 
 const proxyGalaxy = () => ({
     changeOrigin: true,
-    rewrite: (path: string) => {
-        if (env.GALAXY_KEY) {
-            const separator = path.includes("?") ? "&" : "?";
-            return `${path}${separator}key=${env.GALAXY_KEY}`;
-        }
-        return path;
-    },
+    headers: env.GALAXY_KEY ? { "x-api-key": env.GALAXY_KEY } : {},
     target: env.GALAXY_ROOT,
 });
 

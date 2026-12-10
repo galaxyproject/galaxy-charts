@@ -94,9 +94,21 @@ describe("departures from the contract, each with a code and the path it is at",
 
     test("a value of the wrong shape, with the type expected where one is", () => {
         expect(plain({ count: "5" })).toEqual([{ code: "wrong_shape", path: "count", expected: "number" }]);
-        expect(plain({ count: 2.5 })).toEqual([{ code: "wrong_shape", path: "count", expected: "int" }]);
+        expect(plain({ count: 2.5 })).toEqual([{ code: "wrong_shape", path: "count", expected: "integer" }]);
+        expect(plain({ title: 5 })).toEqual([{ code: "wrong_shape", path: "title", expected: "string" }]);
         expect(plain({ dataset: "d1" })).toEqual([{ code: "wrong_shape", path: "dataset", expected: "object" }]);
         expect(codes({ column: "Height" })).toEqual([["wrong_shape", "column"]]);
+    });
+
+    test("names the expected type as JSON Schema does", () => {
+        const table = [{ name: "row", type: "data_table" }];
+        const flag = [{ name: "on", type: "boolean" }];
+        expect(plain({ row: { id: "r1", columns: "a" } }, table)).toEqual([
+            { code: "wrong_shape", path: "row.columns", expected: "array" },
+        ]);
+        expect(plain({ on: "true" }, flag)).toEqual([{ code: "wrong_shape", path: "on", expected: "boolean" }]);
+        const expected = validateValues(inputs, { count: "1", title: 1, dataset: 1, mode: 1 }).map((i) => i.expected);
+        expect(expected).toEqual(["string", "number", "object", "object"]);
     });
 
     test("a field inside a stored entry, at its own path", () => {

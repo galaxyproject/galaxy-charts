@@ -9,12 +9,24 @@ import { levelModel } from "./parametersSchema";
  * its fields. `message` is the schema library's wording, for people, and may change. */
 export type ValueIssueType =
     | { code: "undeclared"; path: string; message: string }
-    | { code: "no_case"; path: string; cases: Array<unknown>; message: string }
-    | { code: "not_offered"; path: string; offered: Array<unknown>; message: string }
+    | { code: "no_case"; path: string; cases: Array<string>; message: string }
+    | { code: "not_offered"; path: string; offered: Array<string>; message: string }
     | { code: "out_of_bounds"; path: string; min?: number; max?: number; message: string }
-    | { code: "wrong_shape"; path: string; expected?: string; message: string };
+    | { code: "wrong_shape"; path: string; expected?: JsonType; message: string };
+
+/** The JSON Schema type names `expected` uses. */
+const JSON_TYPES = ["string", "number", "integer", "boolean", "object", "array", "null"] as const;
+
+type JsonType = (typeof JSON_TYPES)[number];
 
 const join = (path: Array<PropertyKey>) => path.map(String).join(".");
+
+const strings = (values: Array<unknown>) => values.filter((value): value is string => typeof value === "string");
+
+function jsonType(expected: string): JsonType | undefined {
+    const name = expected === "int" ? "integer" : expected;
+    return JSON_TYPES.find((type) => type === name);
+}
 
 function translate(issue: z.core.$ZodIssue): Array<ValueIssueType> {
     const path = join(issue.path);
@@ -28,9 +40,7 @@ function translate(issue: z.core.$ZodIssue): Array<ValueIssueType> {
                       {
                           code: "no_case",
                           path,
-                          cases: ("options" in issue && issue.options ? issue.options : []).filter(
-                              (o) => o !== undefined,
-                          ),
+                          cases: strings("options" in issue && issue.options ? issue.options : []),
                           message,
                       },
                   ]
@@ -38,7 +48,9 @@ function translate(issue: z.core.$ZodIssue): Array<ValueIssueType> {
                       {
                           code: "not_offered",
                           path,
-                          offered: issue.errors.flat().flatMap((e) => (e.code === "invalid_value" ? e.values : [])),
+                          offered: strings(
+                              issue.errors.flat().flatMap((e) => (e.code === "invalid_value" ? e.values : [])),
+                          ),
                           message,
                       },
                   ];
@@ -50,8 +62,10 @@ function translate(issue: z.core.$ZodIssue): Array<ValueIssueType> {
             return issue.origin === "number" || issue.origin === "int"
                 ? [{ code: "out_of_bounds", path, max: Number(issue.maximum), message }]
                 : [{ code: "wrong_shape", path, message }];
-        case "invalid_type":
-            return [{ code: "wrong_shape", path, expected: issue.expected, message }];
+        case "invalid_type": {
+            const expected = jsonType(issue.expected);
+            return [{ code: "wrong_shape", path, ...(expected ? { expected } : {}), message }];
+        }
         default:
             return [{ code: "wrong_shape", path, message }];
     }

@@ -1,0 +1,450 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+        "settings": {
+            "type": "object",
+            "properties": {
+                "flag": {
+                    "gx_type": "gx_boolean",
+                    "default": false,
+                    "title": "Flag",
+                    "description": "A switch.",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "tint": {
+                    "gx_type": "gx_color",
+                    "default": "#ff0000",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "title": {
+                    "gx_type": "gx_text",
+                    "default": "Chart",
+                    "title": "Title",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "notes": {
+                    "gx_type": "gx_text",
+                    "gx_area": true,
+                    "description": "Free text.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "token": {
+                    "gx_type": "gx_hidden",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "count": {
+                    "gx_type": "gx_integer",
+                    "default": 3,
+                    "anyOf": [
+                        {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "depth": {
+                    "gx_type": "gx_integer",
+                    "anyOf": [
+                        {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "ratio": {
+                    "gx_type": "gx_float",
+                    "default": 0.5,
+                    "anyOf": [
+                        {
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "shape": {
+                    "gx_type": "gx_select",
+                    "default": "circle",
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "const": "circle",
+                            "title": "CIRCLE"
+                        },
+                        {
+                            "type": "string",
+                            "const": "square",
+                            "title": "SQUARE"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "column": {
+                    "gx_type": "gx_data_column",
+                    "gx_source": {
+                        "kind": "dataset_column",
+                        "is_auto": true,
+                        "is_number": true
+                    },
+                    "default": "auto",
+                    "description": "The values.",
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "pattern": "^(auto|\\d+)$",
+                            "description": "Zero-based column index as a string, or \"auto\". Never a column name. The form labels columns from 1, so the column shown as \"Column: 5\" stores \"4\"."
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "field": {
+                    "gx_type": "gx_data_field",
+                    "gx_source": {
+                        "kind": "dataset_column",
+                        "is_text": true
+                    },
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "Field name as a plain string, exactly as offered. Never an index or an object."
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "dataset": {
+                    "gx_type": "gx_data",
+                    "gx_extensions": [
+                        "bed",
+                        "bigwig"
+                    ],
+                    "gx_source": {
+                        "kind": "history_dataset"
+                    },
+                    "title": "Dataset",
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "extension": {
+                                    "type": "string"
+                                },
+                                "hid": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                },
+                                "name": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "id"
+                            ],
+                            "additionalProperties": {}
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "row": {
+                    "gx_type": "gx_data_table",
+                    "gx_source": {
+                        "kind": "data_table",
+                        "tables": "fasta_indexes"
+                    },
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "columns": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                "row": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                "table": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "id"
+                            ],
+                            "additionalProperties": {}
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "entry": {
+                    "gx_type": "gx_data_json",
+                    "gx_source": {
+                        "kind": "data_json",
+                        "url": "entries.json"
+                    },
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "name": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "id"
+                            ],
+                            "additionalProperties": {}
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "mode": {
+                    "gx_type": "gx_conditional",
+                    "default": {
+                        "kind": "simple"
+                    },
+                    "title": "Kind",
+                    "description": "How much to configure.",
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "kind": {
+                                    "type": "string",
+                                    "const": "simple",
+                                    "title": "SIMPLE"
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "kind": {
+                                    "type": "string",
+                                    "const": "advanced",
+                                    "title": "ADVANCED"
+                                },
+                                "size": {
+                                    "gx_type": "gx_integer",
+                                    "anyOf": [
+                                        {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
+                                "layer": {
+                                    "gx_type": "gx_conditional",
+                                    "default": {
+                                        "on": "false"
+                                    },
+                                    "oneOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "on": {
+                                                    "type": "string",
+                                                    "const": "true"
+                                                },
+                                                "radius": {
+                                                    "gx_type": "gx_float",
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "number",
+                                                            "maximum": 5
+                                                        },
+                                                        {
+                                                            "type": "null"
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "on"
+                                            ],
+                                            "additionalProperties": false
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "on": {
+                                                    "type": "string",
+                                                    "const": "false"
+                                                }
+                                            },
+                                            "additionalProperties": false
+                                        }
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "kind"
+                            ],
+                            "additionalProperties": false
+                        }
+                    ]
+                },
+                "scale": {
+                    "gx_type": "gx_conditional",
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "const": "linear"
+                                }
+                            },
+                            "required": [
+                                "type"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "const": "log"
+                                },
+                                "base": {
+                                    "gx_type": "gx_integer",
+                                    "anyOf": [
+                                        {
+                                            "type": "integer",
+                                            "minimum": 2,
+                                            "maximum": 9007199254740991
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "type"
+                            ],
+                            "additionalProperties": false
+                        }
+                    ]
+                }
+            },
+            "additionalProperties": false
+        },
+        "tracks": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "color": {
+                        "gx_type": "gx_color",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "source": {
+                        "gx_type": "gx_data",
+                        "gx_extensions": [
+                            "bigwig"
+                        ],
+                        "gx_source": {
+                            "kind": "history_dataset"
+                        },
+                        "anyOf": [
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    "extension": {
+                                        "type": "string"
+                                    },
+                                    "hid": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id"
+                                ],
+                                "additionalProperties": {}
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "additionalProperties": false
+            }
+        }
+    },
+    "additionalProperties": false,
+    "title": "Representative"
+}

@@ -55,6 +55,16 @@ describe("datasetsGetColumns", () => {
         ]);
     });
 
+    it.each(["pending", "error"])("rejects a dataset Galaxy reports as %s", async (status) => {
+        fetch.mockResolvedValue({
+            ok: true,
+            json: async () => status,
+        });
+        await expect(datasetsGetColumns("dataset1", [0])).rejects.toThrow(
+            `Dataset dataset1 has no column data: ${status}.`,
+        );
+    });
+
     it("should return an empty array when API returns no data", async () => {
         const datasetId = "dataset1";
         const columnList = [0];

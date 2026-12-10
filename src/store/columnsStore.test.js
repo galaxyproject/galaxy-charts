@@ -118,6 +118,15 @@ describe("useColumnsStore", () => {
         ]);
     });
 
+    it("caches nothing for a dataset that cannot provide columns yet", async () => {
+        const tracks = [{ x: "0" }];
+        datasetsGetColumns.mockRejectedValueOnce(new Error("Dataset not-ready has no column data: pending."));
+        await expect(store.fetchColumns("not-ready", tracks, ["x"])).rejects.toThrow("pending");
+        datasetsGetColumns.mockResolvedValueOnce([[1, 2]]);
+        expect(await store.fetchColumns("not-ready", tracks, ["x"])).toEqual([{ x: [1, 2] }]);
+        expect(datasetsGetColumns).toHaveBeenCalledTimes(2);
+    });
+
     it("should return an empty array when tracks are empty", async () => {
         const datasetId = "dataset1";
         const tracks = [];

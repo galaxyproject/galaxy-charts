@@ -16,6 +16,9 @@ export async function datasetsGetColumns(
 
     try {
         const { data } = await GalaxyApi().GET(`/api/datasets/${datasetId}?${params}`);
+        if (typeof data === "string") {
+            throw new Error(`Dataset ${datasetId} has no column data: ${data}.`);
+        }
         if (data.data && data.data.length > 0) {
             const columnLength = columnList.length;
             const results: ColumnValueType[][] = Array.from({ length: columnLength }, () => []);

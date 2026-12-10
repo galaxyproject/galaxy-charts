@@ -63,14 +63,14 @@ describe("InputConditional Component", () => {
     test("throws an error if test_param is missing", () => {
         const invalidInput = { ...validInput, test_param: undefined };
         expect(() => mount(InputConditional, { props: { datasetId, input: invalidInput } })).toThrow(
-            "The conditional 'mode' is missing a test parameter.",
+            new Error("The conditional 'mode' is missing a test parameter."),
         );
     });
 
     test("throws an error if cases are missing", () => {
         const invalidInput = { ...validInput, cases: [] };
         expect(() => mount(InputConditional, { props: { datasetId, input: invalidInput } })).toThrow(
-            "The conditional 'mode' is missing cases.",
+            new Error("The conditional 'mode' is missing cases."),
         );
     });
 

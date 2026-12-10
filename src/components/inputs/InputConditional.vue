@@ -18,10 +18,10 @@ const emit = defineEmits<{
 }>();
 
 if (!props.input.test_param) {
-    throw `The conditional '${props.input.name}' is missing a test parameter.`;
+    throw new Error(`The conditional '${props.input.name}' is missing a test parameter.`);
 }
 if (!props.input.cases || props.input.cases.length === 0) {
-    throw `The conditional '${props.input.name}' is missing cases.`;
+    throw new Error(`The conditional '${props.input.name}' is missing cases.`);
 }
 
 // Get test parameter

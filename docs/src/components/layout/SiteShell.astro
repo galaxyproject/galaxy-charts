@@ -58,6 +58,11 @@ const { pageTitle, pageDescription, faviconHref, showSidebar = true } = Astro.pr
         <meta property="og:description" content={pageDescription} />
         <meta property="og:type" content="website" />
         <meta name="twitter:card" content="summary_large_image" />
+        <script
+            is:inline
+            defer
+            data-domain="charts.galaxyproject.org"
+            src="https://plausible.galaxyproject.eu/js/plausible.js"></script>
     </head>
     <body class="min-h-screen text-foreground">
         <slot name="mobile-bar" />

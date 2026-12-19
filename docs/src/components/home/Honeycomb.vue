@@ -1,99 +1,81 @@
 <template>
-    <div ref="honeycombEl" class="honeycomb">
-        <a
+    <div class="honeycomb" aria-hidden="true">
+        <div
             v-for="(hex, index) in hexes"
             :key="index"
+            class="hex"
+            :class="{ shown: images[index] }"
             :style="{
                 '--x': hex.x,
                 '--y': hex.y,
-                '--delay': `${index * 0.02}s`,
-                backgroundImage: `url(${hex.img})`,
-            }"></a>
+                '--delay': `${index * 0.04}s`,
+                backgroundImage: images[index] ? `url(${images[index]})` : 'none',
+            }"></div>
     </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from "vue";
+import { ref, onMounted } from "vue";
 
-const size = 130;
+const radius = 2;
 const totalImages = 33;
-const hexes = ref([]);
-const honeycombEl = ref(null);
+const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + "/";
+const images = ref([]);
 
-function buildHoneycomb() {
-    const width = window.innerWidth + size;
-    const height = window.innerHeight + size;
-    const cols = Math.ceil(width / size);
-    const rows = Math.ceil(height / cols);
-    const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + "/";
-    const allImages = Array.from({ length: totalImages }, (_, i) => `${base}honeycomb/${i + 1}.png`);
-    const temp = [];
-
-    for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-            const i = r * cols + c;
-            temp.push({
-                img: allImages[i % allImages.length],
-                x: c + (r % 2 ? 0.5 : 0),
-                y: r * 0.8667,
-            });
-        }
+const hexes = [];
+for (let column = 0; column <= 2 * radius; column++) {
+    const offset = Math.abs(column - radius);
+    for (let row = 0; row < 2 * radius + 1 - offset; row++) {
+        hexes.push({ x: column * 0.75, y: row + offset / 2 });
     }
-
-    hexes.value = temp;
 }
 
 onMounted(() => {
-    buildHoneycomb();
-    window.addEventListener("resize", buildHoneycomb);
-});
-
-onBeforeUnmount(() => {
-    window.removeEventListener("resize", buildHoneycomb);
+    const pool = Array.from({ length: totalImages }, (_, i) => i + 1);
+    for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    images.value = pool.slice(0, hexes.length).map((number) => `${base}honeycomb/${number}.png`);
 });
 </script>
 
 <style scoped>
-html,
-body {
-    overflow-x: hidden;
-}
-
 .honeycomb {
-    position: fixed;
-    inset: 0;
-    top: 8rem;
-    left: v-bind(-size + "px");
-    width: 100%;
-    height: 100%;
-    perspective: 1500px;
-    transform: rotateX(25deg) rotateZ(-5deg);
-    transform-style: preserve-3d;
-    overflow: visible;
-    z-index: 0;
-    pointer-events: none;
+    --size: 88px;
+    --gap: 1.06;
+    position: relative;
+    width: calc(var(--size) * (1 + 1.5 * v-bind(radius) * var(--gap)));
+    height: calc(var(--size) * 0.866 * (1 + 2 * v-bind(radius) * var(--gap)));
 }
 
-.honeycomb a {
-    pointer-events: auto;
-}
-
-.honeycomb a {
+.hex {
     position: absolute;
-    width: v-bind(size + "px");
-    aspect-ratio: 1;
+    width: var(--size);
+    height: calc(var(--size) * 0.866);
+    left: calc(var(--x) * var(--size) * var(--gap));
+    top: calc(var(--y) * var(--size) * 0.866 * var(--gap));
     background-size: cover;
     background-position: center;
-    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-    transform: translate(calc(var(--x) * 100%), calc(var(--y) * 86.67%)) scale(1);
-    transition:
-        transform 0.25s ease-out,
-        filter 0.25s ease-out;
-    backface-visibility: hidden;
+    clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+    opacity: 0;
 }
 
-.honeycomb a:hover {
-    transform: translate(calc(var(--x) * 100%), calc(var(--y) * 86.67%)) scale(1);
-    z-index: 3;
+.hex.shown {
+    opacity: 1;
+    animation: hex-in 0.4s ease-out var(--delay) both;
+}
+
+@keyframes hex-in {
+    from {
+        opacity: 0;
+        transform: scale(0.85);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hex.shown {
+        animation: none;
+    }
 }
 </style>

@@ -37,7 +37,7 @@ export const hero: HeroConfig = {
     tagline: "Develop, test and deploy browser plugins for Galaxy.",
     actions: [
         { text: "What is Galaxy Charts?", href: "/introduction", variant: "brand" },
-        { text: "Examples", href: "/example-igv", variant: "alt" },
+        { text: "Examples", href: "/example-olit", variant: "alt" },
     ],
 };
 

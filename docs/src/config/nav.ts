@@ -18,6 +18,7 @@ export const nav: NavConfig = {
                 { label: "JupyterLite", href: "/example-jupyterlite" },
                 { label: "Kepler.gl", href: "/example-kepler" },
                 { label: "Niivue", href: "/example-niivue" },
+                { label: "Orbit Lite", href: "/example-olit" },
                 { label: "Plotly", href: "/example-plotly" },
                 { label: "Vitessce", href: "/example-vitessce" },
                 { label: "Visit Galaxy", href: "https://usegalaxy.org/visualizations", external: true },

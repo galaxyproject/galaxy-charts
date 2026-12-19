@@ -19,6 +19,8 @@ export interface Feature {
     description: string;
     /** SVG path `d` attribute for the icon. Rendered inside a styled tile. */
     iconPath?: string;
+    /** Page the card links to. */
+    href?: string;
 }
 
 export interface FeaturesHeader {
@@ -56,17 +58,20 @@ export const features: Feature[] = [
         description:
             "Build your plugin in an independent, standalone environment with modern tools like Vite and Vue 3.",
         iconPath: ICON_MONITOR,
+        href: "/installation",
     },
     {
         title: "Data Access",
         subtitle: "Connect to any Galaxy instance",
         description: "Connect to local or public Galaxy instances to test your plugin with real-world data.",
         iconPath: ICON_LINK,
+        href: "/configuration",
     },
     {
         title: "Deployment",
         subtitle: "Easy to publish",
         description: "When your plugin is ready, deploy it to Galaxy for use by researchers worldwide.",
         iconPath: ICON_UPLOAD,
+        href: "/deploy-plugin",
     },
 ];

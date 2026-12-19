@@ -78,29 +78,38 @@ const { title, description, hero, features = [], featuresHeader } = Astro.props;
                         </header>
                     )}
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {features.map((f) => (
-                            <article class="bg-galaxy-primary dark:bg-galaxy-dark border border-white/10 rounded-lg p-6 opacity-95">
-                                {f.iconPath && (
-                                    <div class="feature-icon">
-                                        <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                            stroke="currentColor">
-                                            <path
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                                stroke-width="2"
-                                                d={f.iconPath}
-                                            />
-                                        </svg>
-                                    </div>
-                                )}
-                                <h3 class="text-lg font-semibold text-white mb-1">{f.title}</h3>
-                                {f.subtitle && <p class="text-galaxy-gold text-sm mb-3">{f.subtitle}</p>}
-                                <p class="text-white/70 text-sm leading-relaxed">{f.description}</p>
-                            </article>
-                        ))}
+                        {features.map((f) => {
+                            const Card = f.href ? "a" : "article";
+                            return (
+                                <Card
+                                    href={f.href ? resolveHref(f.href) : undefined}
+                                    class:list={[
+                                        "block bg-galaxy-primary dark:bg-galaxy-dark border border-white/10 rounded-lg p-6 opacity-95",
+                                        f.href &&
+                                            "feature-link transition hover:opacity-100 focus-visible:outline-2 focus-visible:outline-galaxy-gold",
+                                    ]}>
+                                    {f.iconPath && (
+                                        <div class="feature-icon">
+                                            <svg
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor">
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d={f.iconPath}
+                                                />
+                                            </svg>
+                                        </div>
+                                    )}
+                                    <h3 class="text-lg font-semibold text-white mb-1">{f.title}</h3>
+                                    {f.subtitle && <p class="text-galaxy-gold text-sm mb-3">{f.subtitle}</p>}
+                                    <p class="text-white/70 text-sm leading-relaxed">{f.description}</p>
+                                </Card>
+                            );
+                        })}
                     </div>
                 </div>
             </section>
@@ -109,6 +118,9 @@ const { title, description, hero, features = [], featuresHeader } = Astro.props;
 </BaseLayout>
 
 <style>
+    .feature-link:hover {
+        box-shadow: inset 0 0 0 100vmax rgb(255 255 255 / 0.1);
+    }
     .feature-icon {
         display: flex;
         align-items: center;

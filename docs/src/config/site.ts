@@ -11,5 +11,5 @@ export const site: SiteConfig = {
 };
 
 export const social: SocialLink[] = [
-    { label: "GitHub", href: "https://github.com/galaxyproject/galaxy-charts", icon: "github" },
+    { label: "GitHub", href: "https://github.com/galaxyproject/galaxy-visualizations", icon: "github" },
 ];

@@ -4,6 +4,7 @@
             v-for="(hex, index) in hexes"
             :key="index"
             class="hex"
+            :data-index="index"
             :style="{
                 '--x': hex.x,
                 '--y': hex.y,
@@ -14,7 +15,7 @@
                 :key="round"
                 class="face"
                 :style="{
-                    '--delay': `${(round % 2 ? index : hexes.length - 1 - index) * 0.04}s`,
+                    '--delay': `${distances[index] * ringDelay}s`,
                     backgroundImage: `url(${images[index]})`,
                 }"></span>
         </span>
@@ -30,19 +31,32 @@ const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL :
 const images = ref([]);
 const previous = ref([]);
 const round = ref(0);
+const distances = ref([]);
+const ringDelay = 0.12;
 let sweeping = false;
 
 const hexes = [];
 for (let column = 0; column <= 2 * radius; column++) {
     const offset = Math.abs(column - radius);
     for (let row = 0; row < 2 * radius + 1 - offset; row++) {
-        hexes.push({ x: column * 0.75, y: row + offset / 2 });
+        const q = column - radius;
+        hexes.push({ x: column * 0.75, y: row + offset / 2, q, r: row + offset / 2 - q / 2 - radius });
     }
 }
+const center = hexes.findIndex((hex) => hex.q === 0 && hex.r === 0);
 
-function shuffle() {
+function distance(a, b) {
+    const q = a.q - b.q;
+    const r = a.r - b.r;
+    return (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
+}
+
+function shuffle(event) {
     if (!sweeping) {
         sweeping = true;
+        const cell = event?.target?.closest?.(".hex");
+        const origin = hexes[cell ? Number(cell.dataset.index) : center];
+        distances.value = hexes.map((hex) => distance(hex, origin));
         const pool = Array.from({ length: totalImages }, (_, i) => i + 1);
         for (let i = pool.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
@@ -51,7 +65,7 @@ function shuffle() {
         previous.value = images.value;
         images.value = pool.slice(0, hexes.length).map((number) => `${base}honeycomb/${number}.png`);
         round.value++;
-        setTimeout(() => (sweeping = false), (hexes.length - 1) * 40 + 400);
+        setTimeout(() => (sweeping = false), Math.max(...distances.value) * ringDelay * 1000 + 400);
     }
 }
 

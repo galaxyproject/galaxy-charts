@@ -1,13 +1,9 @@
-import { describe, test, expect, vi } from "vitest";
+import { describe, test, expect } from "vitest";
 import { mount } from "@vue/test-utils";
 import InputConditional from "@/components/inputs/InputConditional.vue";
 import InputForm from "@/components/inputs/InputForm.vue";
 import InputDataColumn from "@/components/inputs/InputDataColumn.vue";
 import { NSelect, NSwitch } from "naive-ui";
-
-vi.mock("@/utilities/parseDefaults", () => ({
-    parseDefaults: vi.fn(() => ({ speed: "10" })),
-}));
 
 describe("InputConditional Component", () => {
     const datasetId = "dataset-123";

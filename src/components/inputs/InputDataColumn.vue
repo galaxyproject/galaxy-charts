@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { ref } from "vue";
 import type { OptionInputType } from "@/schema/inputOptions";
 import { NInput, NSelect } from "naive-ui";
 import { scalarOptions } from "@/schema/inputOptions";
@@ -21,7 +21,6 @@ async function loadColumns(): Promise<void> {
     if (props.datasetId) {
         try {
             currentOptions.value = scalarOptions(await getOptions(props.input, { datasetId: props.datasetId }));
-            initializeValue();
         } catch (err) {
             console.debug("[charts] Failed to handle dataset columns.", err);
         }
@@ -30,24 +29,18 @@ async function loadColumns(): Promise<void> {
     }
 }
 
-// Initialize current value based on options
-function initializeValue(): void {
-    if (!props.optional && currentOptions.value.length > 0 && currentValue.value === null) {
-        currentValue.value = currentOptions.value[0].value;
-    }
-}
-
 // Call loadColumns on component mount
 loadColumns();
-
-// Watch for changes in currentValue and re-initialize if needed
-watch(
-    () => currentValue.value,
-    () => initializeValue(),
-);
 </script>
 
 <template>
-    <n-select v-if="datasetId" v-model:value="currentValue" :clearable="optional" :options="currentOptions" />
+    <div v-if="datasetId">
+        <div v-if="!optional && !currentValue" class="text-red-600 mb-1">Please select a column.</div>
+        <n-select
+            v-model:value="currentValue"
+            :clearable="optional"
+            :options="currentOptions"
+            placeholder="Select a column" />
+    </div>
     <n-input v-else v-model:value="currentValue" />
 </template>

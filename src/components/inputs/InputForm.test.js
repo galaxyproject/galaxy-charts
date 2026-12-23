@@ -1,26 +1,11 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import InputForm from "@/components/inputs/InputForm.vue";
 import { NColorPicker, NInput, NInputNumber, NSelect, NSlider, NSwitch } from "naive-ui";
 import InputConditional from "@/components/inputs/InputConditional.vue";
 import InputData from "@/components/inputs/InputData.vue";
 import InputDataColumn from "@/components/inputs/InputDataColumn.vue";
 import { toBoolean } from "@/utilities/toBoolean";
-
-// Mock external API calls
-vi.mock("@/components/InputData.vue", () => ({
-    default: {
-        template: "<div></div>",
-        props: ["value", "extension", "optional"],
-    },
-}));
-
-vi.mock("@/components/InputDataColumn.vue", () => ({
-    default: {
-        template: "<div></div>",
-        props: ["value", "datasetId", "isAuto", "isText", "isNumber"],
-    },
-}));
 
 vi.mock("@/utilities/toBoolean", () => ({
     toBoolean: vi.fn((val) => Boolean(val)),
@@ -141,22 +126,21 @@ describe("InputForm.vue", () => {
         expect(wrapper.vm.currentValues.textInput).toBe("New Value");
     });
 
-    test("sets default values when props.values is undefined", async () => {
+    test("shows every input unset and emits nothing when props.values is undefined", async () => {
         await wrapper.setProps({ values: undefined });
-        // The column options settle asynchronously, so wait for them rather than a tick count.
-        await vi.waitFor(() =>
-            expect(wrapper.vm.currentValues).toEqual({
-                booleanInput: null,
-                colorInput: null,
-                conditionalInput: null,
-                dataInput: null,
-                dataColumnInput: "auto",
-                floatInput: null,
-                selectInput: null,
-                textareaInput: null,
-                textInput: null,
-            }),
-        );
+        await flushPromises();
+        expect(wrapper.vm.currentValues).toEqual({
+            booleanInput: null,
+            colorInput: null,
+            conditionalInput: null,
+            dataInput: null,
+            dataColumnInput: null,
+            floatInput: null,
+            selectInput: null,
+            textareaInput: null,
+            textInput: null,
+        });
+        expect(wrapper.emitted("update:values")).toBeUndefined();
     });
 
     test("ensures boolean inputs correctly convert with toBoolean", async () => {

@@ -45,12 +45,12 @@ describe("InputDataColumn.vue", () => {
         ]);
     });
 
-    test("reinitializes currentValue if null", async () => {
-        const wrapper = mountComponent();
-        await wrapper.vm.$nextTick();
-        wrapper.vm.currentValue = null;
-        await wrapper.vm.$nextTick();
-        expect(wrapper.vm.currentValue).toBe("auto");
+    test("leaves a required value unset once the columns load", async () => {
+        const wrapper = mountComponent({ value: null });
+        await flushPromises();
+        expect(wrapper.vm.currentOptions.length).toBeGreaterThan(0);
+        expect(wrapper.vm.currentValue).toBeNull();
+        expect(wrapper.emitted("update:value")).toBeUndefined();
     });
 
     test("renders NSelect when datasetId is present", async () => {
@@ -64,6 +64,14 @@ describe("InputDataColumn.vue", () => {
         await flushPromises();
         expect(wrapper.vm.currentOptions.length).toBeGreaterThan(0);
         expect(wrapper.vm.currentValue).toBeNull();
+    });
+
+    test("asks for a column only while a required value is unset", async () => {
+        const hint = (wrapper) => wrapper.find(".text-red-600").exists();
+        expect(hint(mountComponent({ value: null }))).toBe(true);
+        expect(hint(mountComponent({ value: "0" }))).toBe(false);
+        expect(hint(mountComponent({ optional: true, value: null }))).toBe(false);
+        expect(hint(mountComponent({ datasetId: "", value: null }))).toBe(false);
     });
 
     test("renders NInput when datasetId is missing", async () => {

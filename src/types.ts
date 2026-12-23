@@ -2,6 +2,7 @@
 export interface EmitUpdateType {
     collapse?: boolean;
     settings?: InputValuesType;
+    silent?: boolean;
     tab?: TabType;
     tracks?: Array<InputValuesType>;
     transcripts?: Array<TranscriptMessageType>;

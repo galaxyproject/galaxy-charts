@@ -224,27 +224,33 @@ function fail(message: string): SaveResultType {
 }
 
 // Event handler for updating settings and tracks
-function update({ collapse, settings, tab, tracks, transcripts }: EmitUpdateType) {
+function update({ collapse, settings, silent = false, tab, tracks, transcripts }: EmitUpdateType) {
+    const clean = silent && currentState() === savedState;
     if (collapse !== undefined) {
         updateCollapse(collapse);
     }
     if (settings) {
-        updateSettings({ ...settingValues.value, ...settings });
+        settingValues.value = { ...settingValues.value, ...settings };
     }
     if (tab) {
         updateTab(tab);
     }
     if (tracks) {
         const nTracks = Math.max(trackValues.value.length, tracks.length);
-        const mergedTracks: Array<InputValuesType> = Array.from({ length: nTracks }, (_, i) => {
+        trackValues.value = Array.from({ length: nTracks }, (_, i) => {
             const originalTrack = trackValues.value[i] ?? {};
             const incomingTrack = tracks[i] ?? {};
             return { ...originalTrack, ...incomingTrack };
         });
-        updateTracks(mergedTracks);
     }
     if (transcripts) {
-        updateTranscripts([...transcripts]);
+        transcriptValues.value = [...transcripts];
+    }
+    if (settings || tracks || transcripts) {
+        if (clean) {
+            savedState = currentState();
+        }
+        postMessage();
     }
 }
 </script>

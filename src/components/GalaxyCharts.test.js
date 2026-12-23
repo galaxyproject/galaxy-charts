@@ -127,6 +127,44 @@ describe("build user interface", () => {
             expect(saved()).toEqual([false, true]);
         });
 
+        test("an update is a change unless it is silent", async () => {
+            const { wrapper, saved } = await opened();
+            wrapper.vm["update"]({ settings: { locus: "chr2:1-100" }, silent: false });
+            wrapper.vm["update"]({ settings: { locus: "chr1:1-100" } });
+            wrapper.vm["update"]({ settings: { locus: "chr3:1-100" } });
+            expect(saved()).toEqual([false, true, false]);
+        });
+
+        test("a silent update keeps a clean visualization saved and becomes its saved state", async () => {
+            const { wrapper, saved } = await opened();
+            wrapper.vm["update"]({ settings: { locus: "chr2:1-100" }, silent: true });
+            wrapper.vm["update"]({ settings: { locus: "chr3:1-100" } });
+            wrapper.vm["update"]({ settings: { locus: "chr2:1-100" } });
+            expect(saved()).toEqual([true, false, true]);
+        });
+
+        test("a silent update leaves unsaved changes unsaved", async () => {
+            const { wrapper, saved } = await opened();
+            wrapper.vm["update"]({ settings: { locus: "chr2:1-100" } });
+            wrapper.vm["update"]({ tracks: [{ name: "Track" }], silent: true });
+            wrapper.vm["update"]({ settings: { locus: "chr1:1-100" } });
+            expect(saved()).toEqual([false, false, false]);
+        });
+
+        test("an update posts its whole configuration once", async () => {
+            const { wrapper } = await opened();
+            const posted = [];
+            window.postMessage = (message) => posted.push(message);
+            wrapper.vm["update"]({ settings: { locus: "chr2:1-100" }, tracks: [{ name: "Track" }], silent: true });
+            wrapper.vm["update"]({ collapse: true, silent: true });
+            expect(posted).toHaveLength(1);
+            expect(posted[0].visualization_saved).toBe(true);
+            expect(posted[0].visualization_config).toMatchObject({
+                settings: { locus: "chr2:1-100" },
+                tracks: [{ name: "Track" }],
+            });
+        });
+
         test("a rename is a change", async () => {
             const { wrapper, saved } = await opened();
             wrapper.vm["updateVisualizationTitle"]("Renamed");

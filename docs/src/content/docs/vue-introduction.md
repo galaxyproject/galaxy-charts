@@ -33,4 +33,14 @@ The `<GalaxyCharts>` core component is shipped by [Galaxy Charts UI](/galaxy-cha
 | **settings**   | Dictionary | Configuration settings specific to the plugin, as declared in the XML wrapper.                                                                              |
 | **specs**      | Dictionary | Static specification values defined in the XML wrapper.                                                                                                     |
 | **tracks**     | Array      | Track configuration values for the plugin, as specified in the XML wrapper.                                                                                 |
-| **update**     | Function   | Call `update({ settings, tracks })` to update settings and tracks. Applies changes by merging with current settings tracks.                                 |
+| **update**     | Function   | Call `update({ settings, tracks, silent })` to merge changes into the current settings and tracks. See [Silent updates](#silent-updates).                   |
+
+### Silent updates
+
+Pass `silent: true` to update the configuration without marking a previously saved visualization as unsaved.
+
+```js
+update({ tracks: [{ y: "2" }], silent: true });
+```
+
+If the visualization already has unsaved changes, the update is applied normally. Configuration messages are emitted in either case. The `silent` flag is optional and defaults to `false`.

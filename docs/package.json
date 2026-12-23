@@ -27,6 +27,8 @@
     "vue": "^3.5.47"
   },
   "overrides": {
+    "css-select": "^7.0.0",
+    "css-what": "^8.1.0",
     "postcss-selector-parser": "^6.1.5"
   },
   "allowScripts": {
